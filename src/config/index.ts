@@ -9,4 +9,4 @@ export const DEFAULT_SUSPEND_REASON = `Your account has been temporarily <b clas
  * (notably ADMIN_JWT_SECRET) stays server-side and must never reach this bundle.
  */
 export const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "https://shipguard.app";
+  import.meta.env.VITE_API_BASE_URL ?? "https://shipguard-v2-5lcgo.ondigitalocean.app";
