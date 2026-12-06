@@ -3,6 +3,7 @@ import type { StateData, ReviewProps } from "../index.tsx";
 import { useMemo } from "react";
 import type { UseStateData } from "../hooks/use-state-data.ts";
 import { apiFetch } from "../../../lib/api-client";
+import { formatDateTime } from "../util";
 
 export function ReviewStatisticsData({
   formState,
@@ -102,12 +103,8 @@ const prepareData = (data: ReviewProps, formState: UseStateData<StateData>) => {
     row.push(review?.initialBannerReview || "N/A");
     row.push(review?.firstBannerClickCount || "N/A");
 
-    if (review?.lastShowedAt) {
-      const localDate = new Date(review?.lastShowedAt);
-      row.push(
-        `${localDate.toLocaleDateString()} ${localDate.toLocaleTimeString()}`,
-      );
-    }
+    // Always one cell, even with no date: a skipped cell shifts every later column left.
+    row.push(formatDateTime(review?.lastShowedAt, "N/A"));
     row.push(review?.feedbackMessage || "N/A");
     row.push(
       <Button

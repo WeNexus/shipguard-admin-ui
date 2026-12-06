@@ -3,6 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import type { UseStateData } from "../hooks/use-state-data";
 import type { StateData } from "..";
 import { apiFetch } from "../../../lib/api-client";
+import { formatDateTime } from "../util";
 import { Scrollable } from "@shopify/polaris";
 
 interface ApiResponse {
@@ -12,6 +13,10 @@ interface ApiResponse {
   feedbackMessage?: string;
   activitySummary?: string;
   historyCreatedAt: string | null;
+  /** Who saw this visit. All null on rows older than the columns, or for an unidentified viewer. */
+  viewerName?: string | null;
+  viewerEmail?: string | null;
+  viewerRole?: "OWNER" | "STAFF" | null;
 }
 
 export function ReviewHistoryModal({
@@ -102,6 +107,13 @@ const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
         date: eachData.historyCreatedAt,
         activitySummary: eachData.activitySummary || "Not available",
         initialBannerReview: eachData.initialBannerReview || "Not Given",
+        viewer: formatViewer(
+          eachData.viewerName,
+          eachData.viewerEmail,
+          eachData.viewerRole,
+        ),
+        // The prompt is owner-only, so a staff viewer means the gate leaked: make it stand out.
+        viewerIsStaff: eachData.viewerRole === "STAFF",
       };
     });
   }, [data]);
@@ -115,7 +127,7 @@ const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
       >
         <IndexTable.Cell>
           <Text fontWeight="bold" as="span" alignment="center">
-            {formatDate(eachRow.date)}
+            {formatDateTime(eachRow.date)}
           </Text>
         </IndexTable.Cell>
 
@@ -127,6 +139,15 @@ const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
 
         <IndexTable.Cell>
           <Text as="span" alignment="start" numeric>
+            {eachRow.viewer && (
+              <Text
+                as="span"
+                fontWeight="bold"
+                tone={eachRow.viewerIsStaff ? "critical" : undefined}
+              >
+                [{eachRow.viewer}]{" "}
+              </Text>
+            )}
             {eachRow.activitySummary}
           </Text>
         </IndexTable.Cell>
@@ -155,40 +176,18 @@ const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
 };
 
 /**
- * Format a timestamp for display, degrading to a dash on anything unusable.
- *
- * This runs inside a `useMemo` during render, so THROWING here would blank the modal. It previously
- * threw on an invalid date, and `historyCreatedAt` is nullable in the API response — a missing key
- * would have produced `new Date(undefined)` → Invalid Date → crash.
+ * "Jane Doe <jane@shop.com> (owner)", dropping whichever part is missing. Null when there is
+ * nothing to show — rows written before the viewer columns existed — so those rows render the
+ * message alone.
  */
-function formatDate(date: string | null | undefined) {
-  if (!date) {
-    return "—";
-  }
-  const dateObject = new Date(date);
-
-  if (!isValidDate(dateObject)) {
-    return "—";
-  }
-
-  // Helper to pad numbers to 2 digits
-  const pad = (num: number) => num.toString().padStart(2, "0");
-
-  const day = pad(dateObject.getDate());
-  const month = pad(dateObject.getMonth() + 1); // months are 0-indexed
-  const year = dateObject.getFullYear();
-
-  let hours = dateObject.getHours();
-  const minutes = pad(dateObject.getMinutes());
-  const seconds = pad(dateObject.getSeconds());
-
-  const ampm = hours >= 12 ? "PM" : "AM";
-  hours = hours % 12 || 12; // convert 0 → 12 for 12AM
-  const hoursStr = pad(hours);
-
-  return `${day}/${month}/${year} ${hoursStr}:${minutes}:${seconds} ${ampm}`;
-}
-
-function isValidDate(date: unknown): date is Date {
-  return date instanceof Date && !isNaN(date.getTime());
+function formatViewer(
+  name: string | null | undefined,
+  email: string | null | undefined,
+  role: ApiResponse["viewerRole"],
+): string | null {
+  if (!name && !email && !role) return null;
+  const who = name && email ? `${name} <${email}>` : name || email || "Unknown";
+  const roleLabel =
+    role === "STAFF" ? "staff" : role === "OWNER" ? "owner" : null;
+  return roleLabel ? `${who} (${roleLabel})` : who;
 }
