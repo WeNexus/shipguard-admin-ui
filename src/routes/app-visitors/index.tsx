@@ -1,96 +1,280 @@
 import {
-  Badge,
   Banner,
   Card,
-  EmptyState,
-  InlineStack,
-  Modal,
+  ChoiceList,
+  IndexFilters,
   Page,
-  SkeletonBodyText,
-  Text,
+  useSetIndexFiltersMode,
 } from "@shopify/polaris";
+import type { IndexFiltersProps, TabProps } from "@shopify/polaris";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useDebounce } from "../../hooks/debounce";
 import { ApiError, apiFetch } from "../../lib/api-client";
-import type { AppVisitor, AppVisitorClearResult, AppVisitorList } from "./type";
+import type { QueryValue } from "../../lib/api-client";
+import { pageParam } from "./helpers";
+import StoresTable from "./stores-table";
+import type { PeopleList, StoresList } from "./type";
+import VisitorsTable from "./visitors-table";
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString();
+type Tab = "visitors" | "stores";
 
-function fullName(visitor: AppVisitor): string {
-  const name = [visitor.firstName, visitor.lastName].filter(Boolean).join(" ");
-  return name || "—";
-}
+const TABS: TabProps[] = [
+  { id: "visitors", content: "Visitors" },
+  { id: "stores", content: "Stores" },
+];
 
-// The flags are three-state on the backend; null means Shopify never told us, not "staff".
-function RoleBadge({ visitor }: { visitor: AppVisitor }) {
-  if (visitor.accountOwner) return <Badge tone="success">Owner</Badge>;
-  if (visitor.collaborator) return <Badge tone="info">Collaborator</Badge>;
-  if (visitor.accountOwner === false) return <Badge>Staff</Badge>;
-  return <Badge tone="attention">Unknown</Badge>;
-}
+const ROLE_CHOICES = [
+  { label: "Owner", value: "owner" },
+  { label: "Collaborator", value: "collaborator" },
+  { label: "Staff", value: "staff" },
+  { label: "Unknown", value: "unknown" },
+];
+
+const LAST_SEEN_CHOICES = [
+  { label: "Last 24 hours", value: "today" },
+  { label: "Last 7 days", value: "7d" },
+  { label: "Last 30 days", value: "30d" },
+  { label: "Not in 90+ days", value: "90d+" },
+];
+
+// Filters that only exist on one tab; switching tabs drops them so a hidden filter never
+// silently narrows the other list.
+const TAB_ONLY: Record<Tab, string[]> = {
+  visitors: ["multiStore"],
+  stores: ["ownerNeverVisited", "status"],
+};
+
+const SORTS: Record<Tab, IndexFiltersProps["sortOptions"]> = {
+  visitors: [
+    { label: "Last seen", value: "lastSeen desc", directionLabel: "Newest" },
+    { label: "Last seen", value: "lastSeen asc", directionLabel: "Oldest" },
+    { label: "Visits", value: "visits desc", directionLabel: "Most" },
+    { label: "Visits", value: "visits asc", directionLabel: "Fewest" },
+    { label: "First seen", value: "firstSeen desc", directionLabel: "Newest" },
+    { label: "First seen", value: "firstSeen asc", directionLabel: "Oldest" },
+    { label: "Name", value: "name asc", directionLabel: "A–Z" },
+    { label: "Name", value: "name desc", directionLabel: "Z–A" },
+  ],
+  stores: [
+    { label: "Last seen", value: "lastSeen desc", directionLabel: "Newest" },
+    { label: "Last seen", value: "lastSeen asc", directionLabel: "Oldest" },
+    { label: "Visits", value: "visits desc", directionLabel: "Most" },
+    { label: "Visits", value: "visits asc", directionLabel: "Fewest" },
+    { label: "Users", value: "users desc", directionLabel: "Most" },
+    { label: "Users", value: "users asc", directionLabel: "Fewest" },
+    { label: "Store", value: "name asc", directionLabel: "A–Z" },
+    { label: "Store", value: "name desc", directionLabel: "Z–A" },
+  ],
+};
 
 /**
- * Merchant-side admin users who opened the app.
+ * Merchant admin users who opened ShipGuard, saved in the DB (plan 02, phase 10).
  *
- * The backend keeps this in memory only, so the list is wiped by every deploy or restart — `since`
- * is shown up front so an empty or short list isn't mistaken for "nobody visited".
+ * Everything the user picks — tab, search, filters, sort, page — lives in the URL, so Refresh,
+ * Back from a detail page and a pasted link all land on the same view.
  */
 export default function AppVisitors() {
-  const [data, setData] = useState<AppVisitorList | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get("tab") === "stores" ? "stores" : "visitors";
+  const page = pageParam(params.get("page"));
+  const sort = params.get("sort") ?? "lastSeen desc";
+
+  const { mode, setMode } = useSetIndexFiltersMode();
+  const [queryValue, setQueryValue] = useState(params.get("q") ?? "");
+  const q = useDebounce(queryValue, 400);
+
+  const [people, setPeople] = useState<PeopleList | null>(null);
+  const [stores, setStores] = useState<StoresList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const [confirming, setConfirming] = useState(false);
-  const [clearing, setClearing] = useState(false);
+  /** Any change but paging starts again from page 1. */
+  const update = useCallback(
+    (patch: Record<string, string | null>, keepPage = false) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [key, value] of Object.entries(patch)) {
+            if (value === null || value === "") next.delete(key);
+            else next.set(key, value);
+          }
+          if (!keepPage) next.delete("page");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
 
-  const load = useCallback(() => {
+  // Push the debounced search into the URL only when it actually differs, so loading a URL that
+  // already carries `q` does not reset its page.
+  useEffect(() => {
+    setParams(
+      (prev) => {
+        if ((prev.get("q") ?? "") === q) return prev;
+        const next = new URLSearchParams(prev);
+        if (q) next.set("q", q);
+        else next.delete("q");
+        next.delete("page");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [q, setParams]);
+
+  const paramsKey = params.toString();
+  useEffect(() => {
+    const controller = new AbortController();
+    const [sortKey, dir] = sort.split(" ");
+    const query: Record<string, QueryValue> = {
+      page,
+      limit: 50,
+      q: params.get("q"),
+      role: params.get("role"),
+      lastSeen: params.get("lastSeen"),
+      hideTeam: params.get("team") === "hide" ? "true" : undefined,
+      sort: sortKey,
+      dir,
+    };
+
     setLoading(true);
     setError(null);
-    apiFetch<AppVisitorList>("admin/app-visitors")
-      .then(setData)
-      .catch((err) =>
+    const request =
+      tab === "visitors"
+        ? apiFetch<PeopleList>("admin/app-visitors/people", {
+            query: { ...query, multiStore: params.get("multiStore") },
+            signal: controller.signal,
+          }).then(setPeople)
+        : apiFetch<StoresList>("admin/app-visitors/stores", {
+            query: {
+              ...query,
+              ownerNeverVisited: params.get("ownerNeverVisited"),
+              status: params.get("status"),
+            },
+            signal: controller.signal,
+          }).then(setStores);
+
+    request
+      .catch((err) => {
+        if (controller.signal.aborted) return;
         setError(
           err instanceof ApiError ? err.message : "Failed to load visitors.",
-        ),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-  useEffect(load, [load]);
+    return () => controller.abort();
+    // paramsKey stands in for `params`, whose identity changes on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramsKey, reloadKey]);
 
-  const runClear = () => {
-    setConfirming(false);
-    setClearing(true);
-    apiFetch<AppVisitorClearResult>("admin/app-visitors", { method: "DELETE" })
-      .then(load)
-      .catch((err) =>
-        setError(
-          err instanceof ApiError ? err.message : "Failed to clear visitors.",
-        ),
-      )
-      .finally(() => setClearing(false));
+  const choice = (
+    key: string,
+    label: string,
+    choices: { label: string; value: string }[],
+  ) => ({
+    key,
+    label,
+    shortcut: true,
+    filter: (
+      <ChoiceList
+        title={label}
+        titleHidden
+        choices={choices}
+        selected={params.get(key) ? [params.get(key) as string] : []}
+        onChange={(value) => update({ [key]: value[0] ?? null })}
+      />
+    ),
+  });
+
+  const filters: IndexFiltersProps["filters"] = [
+    choice(
+      "role",
+      tab === "stores" ? "Last visitor's role" : "Role",
+      ROLE_CHOICES,
+    ),
+    choice("lastSeen", "Last seen", LAST_SEEN_CHOICES),
+    ...(tab === "visitors"
+      ? [
+          choice("multiStore", "Stores", [
+            { label: "2 or more stores", value: "true" },
+          ]),
+        ]
+      : [
+          choice("ownerNeverVisited", "Owner", [
+            { label: "Owner never opened the app", value: "true" },
+          ]),
+          choice("status", "App status", [
+            { label: "Installed", value: "installed" },
+            { label: "Uninstalled", value: "uninstalled" },
+          ]),
+        ]),
+    {
+      key: "team",
+      label: "Our team",
+      shortcut: true,
+      filter: (
+        <ChoiceList
+          title="Our team"
+          titleHidden
+          choices={[
+            { label: "Show @wenexus.io", value: "show" },
+            { label: "Hide @wenexus.io", value: "hide" },
+          ]}
+          selected={[params.get("team") === "hide" ? "hide" : "show"]}
+          onChange={(value) =>
+            update({ team: value[0] === "hide" ? "hide" : null })
+          }
+        />
+      ),
+    },
+  ];
+
+  const labelOf = (key: string): string | null => {
+    const value = params.get(key);
+    if (!value) return null;
+    const choices = [...ROLE_CHOICES, ...LAST_SEEN_CHOICES];
+    switch (key) {
+      case "team":
+        return value === "hide" ? "Our team hidden" : null;
+      case "multiStore":
+        return "2 or more stores";
+      case "ownerNeverVisited":
+        return "Owner never opened the app";
+      case "status":
+        return value === "installed" ? "Installed" : "Uninstalled";
+      default:
+        return choices.find((c) => c.value === value)?.label ?? value;
+    }
   };
 
-  const visitors = data?.visitors ?? [];
+  const appliedFilters: IndexFiltersProps["appliedFilters"] = filters.flatMap(
+    (f) => {
+      const label = labelOf(f.key);
+      return label
+        ? [{ key: f.key, label, onRemove: () => update({ [f.key]: null }) }]
+        : [];
+    },
+  );
+
+  const onPage = (next: number) =>
+    update({ page: next === 1 ? null : String(next) }, true);
 
   return (
     <Page
       fullWidth
       title="App visitors"
-      subtitle="Merchant admin users who opened ShipGuard — kept in server memory only"
+      subtitle="Merchant admin users who opened ShipGuard"
       primaryAction={{
         content: "Refresh",
-        onAction: load,
+        onAction: () => setReloadKey((k) => k + 1),
         loading,
-        disabled: clearing,
       }}
-      secondaryActions={[
-        {
-          content: "Clear list",
-          destructive: true,
-          onAction: () => setConfirming(true),
-          disabled: loading || clearing || visitors.length === 0,
-        },
-      ]}
     >
       {error && (
         <div className="mb-3">
@@ -98,95 +282,63 @@ export default function AppVisitors() {
         </div>
       )}
 
-      <Card>
-        {loading && !data ? (
-          <SkeletonBodyText lines={6} />
-        ) : visitors.length === 0 ? (
-          <EmptyState heading="No visitors yet" image="">
-            <p>
-              Nobody has opened the app
-              {data ? ` since ${formatTime(data.since)}` : ""}.
-            </p>
-          </EmptyState>
-        ) : (
-          <>
-            <InlineStack align="space-between" blockAlign="center">
-              <Text as="h2" variant="headingSm">
-                {visitors.length} visitor{visitors.length === 1 ? "" : "s"}
-              </Text>
-              {data && (
-                <Text as="span" tone="subdued" variant="bodySm">
-                  Tracking since {formatTime(data.since)}
-                </Text>
-              )}
-            </InlineStack>
+      <Card padding="0">
+        <IndexFilters
+          mode={mode}
+          setMode={setMode}
+          tabs={TABS}
+          selected={tab === "stores" ? 1 : 0}
+          onSelect={(index) => {
+            const next: Tab = index === 1 ? "stores" : "visitors";
+            if (next === tab) return;
+            const drop = Object.fromEntries(
+              TAB_ONLY[tab].map((k) => [k, null]),
+            );
+            update({
+              ...drop,
+              tab: next === "stores" ? "stores" : null,
+              sort: null,
+            });
+          }}
+          canCreateNewView={false}
+          queryValue={queryValue}
+          queryPlaceholder={
+            tab === "stores"
+              ? "Search store domain or name"
+              : "Search name or email"
+          }
+          onQueryChange={setQueryValue}
+          onQueryClear={() => setQueryValue("")}
+          filters={filters}
+          appliedFilters={appliedFilters}
+          onClearAll={() =>
+            update(Object.fromEntries(filters.map((f) => [f.key, null])))
+          }
+          sortOptions={SORTS[tab]}
+          sortSelected={[sort]}
+          onSort={(value) =>
+            update({ sort: value[0] === "lastSeen desc" ? null : value[0] })
+          }
+          cancelAction={{ onAction: () => setQueryValue("") }}
+          loading={loading}
+        />
 
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-gray-200 text-gray-600">
-                  <tr>
-                    <th className="py-2 pr-4 font-medium">Store</th>
-                    <th className="py-2 pr-4 font-medium">Name</th>
-                    <th className="py-2 pr-4 font-medium">Email</th>
-                    <th className="py-2 pr-4 font-medium">Role</th>
-                    <th className="py-2 pr-4 font-medium">Visits</th>
-                    <th className="py-2 pr-4 font-medium">Last seen</th>
-                    <th className="py-2 font-medium">First seen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visitors.map((visitor) => (
-                    <tr
-                      key={`${visitor.shop}:${visitor.userId}`}
-                      className="border-b border-gray-100 align-top"
-                    >
-                      <td className="py-2 pr-4 font-mono text-xs">
-                        {visitor.shop}
-                      </td>
-                      <td className="py-2 pr-4">{fullName(visitor)}</td>
-                      <td className="py-2 pr-4 break-all text-gray-700">
-                        {visitor.email ?? "—"}
-                      </td>
-                      <td className="py-2 pr-4">
-                        <RoleBadge visitor={visitor} />
-                      </td>
-                      <td className="py-2 pr-4">{visitor.visitCount}</td>
-                      <td className="py-2 pr-4 text-xs text-gray-600">
-                        {formatTime(visitor.lastSeenAt)}
-                      </td>
-                      <td className="py-2 text-xs text-gray-600">
-                        {formatTime(visitor.firstSeenAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+        {tab === "visitors" ? (
+          <VisitorsTable
+            data={people}
+            loading={loading}
+            page={page}
+            onPage={onPage}
+          />
+        ) : (
+          <StoresTable
+            data={stores}
+            loading={loading}
+            page={page}
+            onPage={onPage}
+          />
         )}
       </Card>
-
-      <Modal
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title="Clear the visitor list?"
-        primaryAction={{
-          content: "Clear list",
-          destructive: true,
-          onAction: runClear,
-        }}
-        secondaryActions={[
-          { content: "Cancel", onAction: () => setConfirming(false) },
-        ]}
-      >
-        <Modal.Section>
-          <Text as="p">
-            This forgets all <b>{visitors.length}</b> recorded visitor
-            {visitors.length === 1 ? "" : "s"}. It can't be undone — tracking
-            starts again from now.
-          </Text>
-        </Modal.Section>
-      </Modal>
     </Page>
   );
 }

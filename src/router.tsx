@@ -17,6 +17,8 @@ import ProblemStores from "./routes/notification-settings/problems";
 import StoreSenderSettings from "./routes/notification-settings/store-settings";
 import SenderStatsPage from "./routes/notification-settings/stats";
 import AppVisitors from "./routes/app-visitors";
+import AppVisitorPerson from "./routes/app-visitors/person-detail";
+import AppVisitorStore from "./routes/app-visitors/store-detail";
 
 export const router = createHashRouter([
   { path: "login", element: <Login /> },
@@ -44,6 +46,8 @@ export const router = createHashRouter([
       { path: "notification-settings/stats", element: <SenderStatsPage /> },
       // No sidebar entry: reached from the dashboard's "App visitors" card.
       { path: "app-visitors", element: <AppVisitors /> },
+      { path: "app-visitors/person/:appUserId", element: <AppVisitorPerson /> },
+      { path: "app-visitors/store/:domain", element: <AppVisitorStore /> },
     ],
   },
   { path: "*", element: <>Page Not Found!</> },

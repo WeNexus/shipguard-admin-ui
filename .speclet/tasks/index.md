@@ -13,3 +13,5 @@
 - **Phase 7: Activity Logs** → `tasks/phase-7-activity-logs.md` _(source: plans/01-existing.md)_
 - **Phase 8: Review Statistics** → `tasks/phase-8-review-statistics.md` _(source: plans/01-existing.md)_
 - **Phase 9: Subscription & Global Settings** → `tasks/phase-9-subscription-global-settings.md` _(source: plans/01-existing.md)_
+- **Phase 10: App visitors: save visits to the DB** → `tasks/phase-10-app-visitors-persist.md` _(source: plans/02-app-visitors.md, Phase 1)_
+- **Phase 11: Activity logger (frontend-captured)** → `tasks/phase-11-activity-logger.md` _(source: plans/02-app-visitors.md, Phase 2)_
