@@ -19,7 +19,7 @@ import {
   TeamIcon,
 } from "@shopify/polaris-icons";
 import type { ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 import TopBarContent, {
   TopBarTitle,
 } from "../../components/layout/topbar-content";
@@ -81,7 +81,6 @@ function StoreMetric({
 
 export default function StoreDetailPage() {
   const { domain = "" } = useParams();
-  const [params, setParams] = useSearchParams();
   const back = useBackToList("stores");
   const [response, retry] = useVisitorRequest<StoreDetail>(
     `admin/app-visitors/stores/${encodeURIComponent(domain)}`,
@@ -212,18 +211,8 @@ export default function StoreDetailPage() {
         {store && (
           <BlockStack gap="400">
             <ActivityTimeline
-              scope={{
-                kind: "store",
-                domain: store.domain,
-                people: store.people,
-              }}
-              filter={params.get("show") ?? "all"}
-              onFilter={(id) => {
-                const next = new URLSearchParams(params);
-                if (id === "all") next.delete("show");
-                else next.set("show", id);
-                setParams(next, { replace: true });
-              }}
+              key={store.domain}
+              scope={{ kind: "store", domain: store.domain }}
             />
             <Card>
               <BlockStack gap="300">

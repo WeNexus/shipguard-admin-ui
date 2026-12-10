@@ -39,10 +39,10 @@ export default function PersonDetailPage() {
   const activeStore = person?.stores.find(({ shop }) => shop === store);
   const scope = activeStore ?? person;
 
-  function setParam(key: string, value: string | null) {
+  function setHistoryStore(value: string) {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    if (value) next.set("store", value);
+    else next.delete("store");
     setParams(next, { replace: true });
   }
 
@@ -105,9 +105,8 @@ export default function PersonDetailPage() {
             </dl>
           </Card>
           <ActivityTimeline
+            key={`${appUserId}:${store ?? ""}`}
             scope={{ kind: "person", appUserId, store, stores: person.stores }}
-            filter={params.get("show") ?? "all"}
-            onFilter={(id) => setParam("show", id === "all" ? null : id)}
             scopeControl={
               person.stores.length > 1 || (store && !activeStore) ? (
                 <Select
@@ -124,7 +123,7 @@ export default function PersonDetailPage() {
                       : []),
                   ]}
                   value={store ?? ""}
-                  onChange={(value) => setParam("store", value || null)}
+                  onChange={setHistoryStore}
                 />
               ) : undefined
             }

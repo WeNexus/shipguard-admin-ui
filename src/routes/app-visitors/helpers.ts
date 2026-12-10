@@ -13,17 +13,12 @@ export function visitorName(
   return name === "—" ? person.email || "Unknown visitor" : name;
 }
 
-export const storeHistoryPath = (domain: string, show?: string) =>
-  `/app-visitors/store/${encodeURIComponent(domain)}${show ? `?show=${encodeURIComponent(show)}` : ""}`;
+export const storeHistoryPath = (domain: string) =>
+  `/app-visitors/store/${encodeURIComponent(domain)}`;
 
-export function personHistoryPath(
-  appUserId: string,
-  domain?: string,
-  show?: string,
-) {
+export function personHistoryPath(appUserId: string, domain?: string) {
   const params = new URLSearchParams();
   if (domain) params.set("store", domain);
-  if (show) params.set("show", show);
   const query = params.toString();
   return `/app-visitors/person/${encodeURIComponent(appUserId)}${query ? `?${query}` : ""}`;
 }
@@ -91,9 +86,6 @@ export function userAgentLabel(ua: string | null): string {
             : "";
   return os ? `${browser} on ${os}` : browser;
 }
-
-/** Key for grouping a timeline by calendar day, in the viewer's timezone. */
-export const dayKey = (iso: string) => new Date(iso).toLocaleDateString();
 
 type Flat = Record<string, string>;
 
