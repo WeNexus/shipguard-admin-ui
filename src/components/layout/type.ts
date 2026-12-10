@@ -11,6 +11,12 @@ export interface SidebarProps {
   setIsOpen: (isOpen: boolean) => void;
   navItems: INavItem[];
 }
+
+export interface TopBarSlots {
+  heading: HTMLDivElement | null;
+  actions: HTMLDivElement | null;
+}
+
 export interface IActiveDates {
   title: string;
   alias: string;

@@ -49,7 +49,7 @@ const Dashboard = () => {
         <ActionCard
           icon={PersonIcon}
           title="App visitors"
-          hint="See which merchant staff opened ShipGuard and when. Resets whenever the server restarts."
+          hint="See who opened ShipGuard and review their visit and activity history."
           label="View visitors"
           onClick={() => navigate("/app-visitors")}
         />

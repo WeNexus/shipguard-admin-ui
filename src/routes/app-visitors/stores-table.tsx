@@ -1,110 +1,53 @@
-import {
-  BlockStack,
-  Button,
-  EmptyState,
-  IndexTable,
-  InlineStack,
-  Text,
-} from "@shopify/polaris";
-import type { IndexTableProps } from "@shopify/polaris";
-import { useNavigate } from "react-router";
-import { RelativeTime, RoleBadge, StatusBadge, TeamBadge } from "./badges";
-import { fullName } from "./helpers";
-import type { StoresList } from "./type";
+import { Link } from "react-router";
+import { RoleBadge, StatusBadge, TeamBadge } from "./badges";
+import { personHistoryPath, storeHistoryPath, visitorName } from "./helpers";
+import { DateCell, DetailsRow, ListTable, NumericCell } from "./list-table";
+import type { StoreVisitorRow } from "./type";
 
-interface Props {
-  data: StoresList | null;
-  loading: boolean;
-  page: number;
-  onPage: (page: number) => void;
-}
+const headings = ["Store", "Last visitor", "Last seen", "Visitors", "Visits"];
 
-const HEADINGS: IndexTableProps["headings"] = [
-  { title: "Store" },
-  { title: "Status" },
-  { title: "Last visitor" },
-  { title: "Email" },
-  { title: "Role" },
-  { title: "Users" },
-  { title: "Visits" },
-  { title: "Last seen" },
-  { title: "" },
-];
-
-/** One row per store, headed by whoever opened the app there most recently. */
-export default function StoresTable({ data, loading, page, onPage }: Props) {
-  const navigate = useNavigate();
-  const stores = data?.stores ?? [];
-  const pagination = data?.pagination;
-
+export default function StoresTable({ stores }: { stores: StoreVisitorRow[] }) {
   return (
-    <IndexTable
-      resourceName={{ singular: "store", plural: "stores" }}
-      itemCount={stores.length}
-      headings={HEADINGS}
-      selectable={false}
-      loading={loading}
-      emptyState={
-        <EmptyState heading="No stores match" image="">
-          <p>Try clearing the search or filters.</p>
-        </EmptyState>
-      }
-      pagination={{
-        hasPrevious: pagination?.hasPrevPage,
-        hasNext: pagination?.hasNextPage,
-        label: pagination
-          ? `${page} / ${Math.max(1, pagination.totalPages)}`
-          : "",
-        onPrevious: () => onPage(page - 1),
-        onNext: () => onPage(page + 1),
-      }}
-    >
-      {stores.map((store, index) => (
-        <IndexTable.Row id={store.storeId} key={store.storeId} position={index}>
-          <IndexTable.Cell>
-            <BlockStack gap="050">
-              <span className="font-mono text-xs">{store.domain}</span>
-              {store.name && (
-                <Text as="span" variant="bodySm" tone="subdued">
-                  {store.name}
-                </Text>
-              )}
-            </BlockStack>
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <StatusBadge status={store.appStatus} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <InlineStack gap="200" blockAlign="center" wrap={false}>
-              <span>{fullName(store.lastVisitor)}</span>
-              <TeamBadge email={store.lastVisitor.email} />
-            </InlineStack>
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <span className="break-all">{store.lastVisitor.email ?? "—"}</span>
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <RoleBadge flags={store.lastVisitor} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>{store.userCount}</IndexTable.Cell>
-          <IndexTable.Cell>{store.visitCount}</IndexTable.Cell>
-          <IndexTable.Cell>
-            <RelativeTime iso={store.lastSeenAt} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <Button
-              size="slim"
-              onClick={() =>
-                navigate(
-                  `/app-visitors/store/${encodeURIComponent(store.domain)}`,
-                )
-              }
-            >
-              Details
-            </Button>
-          </IndexTable.Cell>
-        </IndexTable.Row>
-      ))}
-    </IndexTable>
+    <ListTable label="Stores" headings={headings} numericColumns={[3, 4]}>
+      {stores.map((store) => {
+        const { domain, lastVisitor, name } = store;
+        const details = storeHistoryPath(domain);
+        return (
+          <DetailsRow key={store.storeId} to={details}>
+            <th scope="row" role="rowheader">
+              <Link className="visitor-entity" to={details}>
+                {name || domain}
+              </Link>
+              {name && <span className="visitor-secondary">{domain}</span>}
+              <span className="visitor-meta">
+                <StatusBadge status={store.appStatus} />
+              </span>
+            </th>
+            <td role="cell">
+              <span className="visitor-cell-label" aria-hidden="true">
+                Last visitor
+              </span>
+              <Link
+                className="visitor-entity"
+                to={personHistoryPath(lastVisitor.appUserId, domain)}
+              >
+                {visitorName(lastVisitor)}
+              </Link>
+              {lastVisitor.email &&
+                visitorName(lastVisitor) !== lastVisitor.email && (
+                  <span className="visitor-secondary">{lastVisitor.email}</span>
+                )}
+              <span className="visitor-meta">
+                <RoleBadge flags={lastVisitor} />
+                <TeamBadge email={lastVisitor.email} />
+              </span>
+            </td>
+            <DateCell label="Last seen" iso={store.lastSeenAt} />
+            <NumericCell label="Visitors">{store.userCount}</NumericCell>
+            <NumericCell label="Visits">{store.visitCount}</NumericCell>
+          </DetailsRow>
+        );
+      })}
+    </ListTable>
   );
 }

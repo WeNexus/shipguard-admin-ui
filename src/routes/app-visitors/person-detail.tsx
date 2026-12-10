@@ -3,17 +3,12 @@ import {
   Banner,
   BlockStack,
   Card,
-  InlineStack,
-  Layout,
-  Link,
   Page,
   Select,
   SkeletonBodyText,
   Text,
 } from "@shopify/polaris";
-import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
-import { ApiError, apiFetch } from "../../lib/api-client";
+import { Link, useParams, useSearchParams } from "react-router";
 import ActivityTimeline from "./activity-timeline";
 import {
   LabeledValue,
@@ -22,156 +17,156 @@ import {
   StatusBadge,
   TeamBadge,
 } from "./badges";
-import { fullName, useBackToList } from "./helpers";
+import {
+  formatDateTime,
+  storeHistoryPath,
+  useBackToList,
+  visitorName,
+} from "./helpers";
 import type { PersonDetail } from "./type";
+import { useVisitorRequest } from "./use-visitor-request";
 
-/**
- * One person across every store they opened the app on. Opened with any one of their
- * `app_users` ids, so no email ever lands in a URL; `?store=` narrows the history to one store.
- */
 export default function PersonDetailPage() {
   const { appUserId = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const back = useBackToList();
-  const [person, setPerson] = useState<PersonDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  const [response, retry] = useVisitorRequest<PersonDetail>(
+    `admin/app-visitors/people/${encodeURIComponent(appUserId)}`,
+  );
+  const person = response?.data;
+  const name = person ? visitorName(person) : "Visitor";
   const store = params.get("store") ?? undefined;
-  const filter = params.get("show") ?? "all";
+  const activeStore = person?.stores.find(({ shop }) => shop === store);
+  const scope = activeStore ?? person;
 
-  const setParam = (key: string, value: string | null) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    apiFetch<PersonDetail>(`admin/app-visitors/people/${appUserId}`, {
-      signal: controller.signal,
-    })
-      .then(setPerson)
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(
-            err instanceof ApiError ? err.message : "Failed to load visitor.",
-          );
-        }
-      });
-    return () => controller.abort();
-  }, [appUserId]);
+  function setParam(key: string, value: string | null) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
   return (
     <Page
-      title={person ? fullName(person) : "Visitor"}
-      subtitle={person?.email ?? undefined}
+      title={name}
+      subtitle={
+        person?.email && name !== person.email ? person.email : undefined
+      }
       titleMetadata={person ? <TeamBadge email={person.email} /> : undefined}
-      backAction={{ content: "App visitors", onAction: back }}
+      backAction={{ content: "Back", onAction: back }}
     >
-      {error && <Banner tone="critical">{error}</Banner>}
-      {!person && !error && (
+      {response?.error && (
+        <Banner
+          tone="critical"
+          title="Couldn’t load visitor"
+          action={{ content: "Retry", onAction: retry }}
+        >
+          {response.error}
+        </Banner>
+      )}
+      {!response && (
         <Card>
           <SkeletonBodyText lines={6} />
         </Card>
       )}
-
-      {person && (
-        <Layout>
-          <Layout.Section>
-            <Card>
-              <BlockStack gap="300">
-                <InlineStack gap="600" wrap>
-                  <LabeledValue label="Email">
-                    <Text as="span">{person.email ?? "—"}</Text>
-                    {person.emailVerified === true && (
-                      <Badge tone="success">Verified</Badge>
-                    )}
-                    {person.emailVerified === false && (
-                      <Badge tone="attention">Unverified</Badge>
-                    )}
-                  </LabeledValue>
-                  <LabeledValue label="Language">
-                    <Text as="span">{person.locale ?? "—"}</Text>
-                  </LabeledValue>
-                  <LabeledValue label="Visits">
-                    <Text as="span">{person.visitCount}</Text>
-                  </LabeledValue>
-                  <LabeledValue label="Last seen">
-                    <RelativeTime iso={person.lastSeenAt} />
-                  </LabeledValue>
-                  <LabeledValue label="First seen">
-                    <RelativeTime iso={person.firstSeenAt} />
-                  </LabeledValue>
-                </InlineStack>
-              </BlockStack>
-            </Card>
-          </Layout.Section>
-
-          <Layout.Section>
-            <Card>
-              <BlockStack gap="300">
-                <Text as="h2" variant="headingMd">
-                  Stores ({person.stores.length})
-                </Text>
-                {person.stores.map((s) => (
-                  <InlineStack key={s.appUserId} gap="300" blockAlign="center">
-                    <Link
-                      onClick={() =>
-                        navigate(
-                          `/app-visitors/store/${encodeURIComponent(s.shop)}`,
-                        )
-                      }
-                    >
-                      <span className="font-mono text-xs">{s.shop}</span>
-                    </Link>
-                    {s.storeName && (
-                      <Text as="span" tone="subdued" variant="bodySm">
-                        {s.storeName}
-                      </Text>
-                    )}
-                    <RoleBadge flags={s} />
-                    <StatusBadge status={s.appStatus} />
-                    <Text as="span" variant="bodySm" tone="subdued">
-                      {s.visitCount} visit{s.visitCount === 1 ? "" : "s"} · last
-                    </Text>
-                    <RelativeTime iso={s.lastSeenAt} />
-                  </InlineStack>
-                ))}
-              </BlockStack>
-            </Card>
-          </Layout.Section>
-
-          <Layout.Section>
-            {person.stores.length > 1 && (
-              <div className="mb-3 max-w-sm">
+      {person && scope && (
+        <BlockStack gap="400">
+          <Card>
+            <dl className="visitor-summary">
+              {activeStore && (
+                <LabeledValue label="Store">
+                  <Link
+                    className="visitor-entity"
+                    to={storeHistoryPath(activeStore.shop)}
+                  >
+                    {activeStore.storeName || activeStore.shop}
+                  </Link>
+                </LabeledValue>
+              )}
+              {person.email && person.emailVerified != null && (
+                <LabeledValue label="Email status">
+                  <Badge tone={person.emailVerified ? undefined : "attention"}>
+                    {person.emailVerified ? "Verified" : "Unverified"}
+                  </Badge>
+                </LabeledValue>
+              )}
+              {person.locale && (
+                <LabeledValue label="Language">{person.locale}</LabeledValue>
+              )}
+              <LabeledValue label="Visits">
+                {scope.visitCount.toLocaleString()}
+              </LabeledValue>
+              <LabeledValue label="Last seen">
+                {formatDateTime(scope.lastSeenAt)}
+              </LabeledValue>
+              <LabeledValue label="First seen">
+                {formatDateTime(scope.firstSeenAt)}
+              </LabeledValue>
+            </dl>
+          </Card>
+          <ActivityTimeline
+            scope={{ kind: "person", appUserId, store, stores: person.stores }}
+            filter={params.get("show") ?? "all"}
+            onFilter={(id) => setParam("show", id === "all" ? null : id)}
+            scopeControl={
+              person.stores.length > 1 || (store && !activeStore) ? (
                 <Select
                   label="History for"
                   labelInline
                   options={[
                     { label: "All stores", value: "" },
-                    ...person.stores.map((s) => ({
-                      label: s.shop,
-                      value: s.shop,
+                    ...person.stores.map((item) => ({
+                      label: item.storeName || item.shop,
+                      value: item.shop,
                     })),
+                    ...(store && !activeStore
+                      ? [{ label: store, value: store }]
+                      : []),
                   ]}
                   value={store ?? ""}
                   onChange={(value) => setParam("store", value || null)}
                 />
-              </div>
-            )}
-            <ActivityTimeline
-              scope={{ kind: "person", appUserId, store }}
-              filter={filter}
-              onFilter={(id) => setParam("show", id === "all" ? null : id)}
-            />
-          </Layout.Section>
-        </Layout>
+              ) : undefined
+            }
+          />
+          <Card>
+            <BlockStack gap="300">
+              <Text as="h2" variant="headingMd">
+                Stores ({person.stores.length})
+              </Text>
+              <ul className="visitor-roster">
+                {person.stores.map((item) => (
+                  <li key={item.appUserId}>
+                    <div>
+                      <Link
+                        className="visitor-entity"
+                        to={storeHistoryPath(item.shop)}
+                      >
+                        {item.storeName || item.shop}
+                      </Link>
+                      {item.storeName && (
+                        <span className="visitor-secondary">{item.shop}</span>
+                      )}
+                      <span className="visitor-meta">
+                        <RoleBadge flags={item} />
+                        <StatusBadge status={item.appStatus} />
+                      </span>
+                    </div>
+                    <div className="visitor-store-activity">
+                      <span>
+                        {item.visitCount}{" "}
+                        {item.visitCount === 1 ? "visit" : "visits"}
+                      </span>
+                      <span>
+                        Last seen <RelativeTime iso={item.lastSeenAt} />
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </BlockStack>
+          </Card>
+        </BlockStack>
       )}
     </Page>
   );

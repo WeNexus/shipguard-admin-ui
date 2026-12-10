@@ -1,193 +1,156 @@
-import {
-  Button,
-  EmptyState,
-  IndexTable,
-  InlineStack,
-  Link,
-  Text,
-} from "@shopify/polaris";
-import type { IndexTableProps } from "@shopify/polaris";
+import { Fragment, useState } from "react";
+import { Link } from "react-router";
 import { ChevronDownIcon, ChevronRightIcon } from "@shopify/polaris-icons";
-import type { ReactElement } from "react";
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { RelativeTime, RoleBadge, RoleSummary, TeamBadge } from "./badges";
-import { fullName } from "./helpers";
-import type { PeopleList } from "./type";
+import { Button } from "@shopify/polaris";
+import {
+  RelativeTime,
+  RoleBadge,
+  RoleSummary,
+  StatusBadge,
+  TeamBadge,
+} from "./badges";
+import { personHistoryPath, storeHistoryPath, visitorName } from "./helpers";
+import { DateCell, DetailsRow, ListTable, NumericCell } from "./list-table";
+import type { VisitorGroup, VisitorStoreRow } from "./type";
 
-interface Props {
-  data: PeopleList | null;
-  loading: boolean;
-  page: number;
-  onPage: (page: number) => void;
-}
-
-const HEADINGS: IndexTableProps["headings"] = [
-  { title: "" },
-  { title: "Name" },
-  { title: "Email" },
-  { title: "Store" },
-  { title: "Role" },
-  { title: "Visits" },
-  { title: "Last seen" },
-  { title: "First seen" },
-  { title: "" },
+const headings = [
+  "Visitor",
+  "Store and role",
+  "Last seen",
+  "First seen",
+  "Visits",
 ];
 
-/**
- * One row per PERSON (plan 02 D1). Someone on several stores gets a ▸ that opens one child row
- * per store — never the same name twice at top level.
- */
-export default function VisitorsTable({ data, loading, page, onPage }: Props) {
-  const navigate = useNavigate();
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+function StoreIdentity({ store }: { store: VisitorStoreRow }) {
+  return (
+    <>
+      <Link className="visitor-entity" to={storeHistoryPath(store.shop)}>
+        {store.storeName || store.shop}
+      </Link>
+      {store.storeName && (
+        <span className="visitor-secondary">{store.shop}</span>
+      )}
+    </>
+  );
+}
 
-  const toggle = (id: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
+export default function VisitorsTable({ people }: { people: VisitorGroup[] }) {
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+
+  function toggle(id: string) {
+    setExpanded((previous) => {
+      const next = new Set(previous);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-
-  const storeLink = (shop: string) => (
-    <Link
-      monochrome
-      removeUnderline
-      onClick={() => navigate(`/subscribers/${shop}`)}
-    >
-      <span className="font-mono text-xs">{shop}</span>
-    </Link>
-  );
-
-  const people = data?.people ?? [];
-  let position = 0;
-  const rows: ReactElement[] = [];
-
-  for (const person of people) {
-    const multi = person.storeCount > 1;
-    const open = expanded.has(person.appUserId);
-
-    rows.push(
-      <IndexTable.Row
-        id={person.appUserId}
-        key={person.appUserId}
-        position={position++}
-      >
-        <IndexTable.Cell>
-          {multi && (
-            <Button
-              variant="plain"
-              icon={open ? ChevronDownIcon : ChevronRightIcon}
-              accessibilityLabel={open ? "Hide stores" : "Show stores"}
-              onClick={() => toggle(person.appUserId)}
-            />
-          )}
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <InlineStack gap="200" blockAlign="center" wrap={false}>
-            <Text as="span" fontWeight="medium">
-              {fullName(person)}
-            </Text>
-            <TeamBadge email={person.email} />
-          </InlineStack>
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <span className="break-all">{person.email ?? "—"}</span>
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          {multi
-            ? `${person.storeCount} stores`
-            : storeLink(person.stores[0]?.shop ?? "")}
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <RoleSummary roles={person.roles} />
-        </IndexTable.Cell>
-        <IndexTable.Cell>{person.visitCount}</IndexTable.Cell>
-        <IndexTable.Cell>
-          <RelativeTime iso={person.lastSeenAt} />
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <RelativeTime iso={person.firstSeenAt} />
-        </IndexTable.Cell>
-        <IndexTable.Cell>
-          <Button
-            size="slim"
-            onClick={() => navigate(`/app-visitors/person/${person.appUserId}`)}
-          >
-            Details
-          </Button>
-        </IndexTable.Cell>
-      </IndexTable.Row>,
-    );
-
-    if (!multi || !open) continue;
-
-    for (const store of person.stores) {
-      rows.push(
-        <IndexTable.Row
-          rowType="child"
-          id={`${person.appUserId}:${store.appUserId}`}
-          key={`${person.appUserId}:${store.appUserId}`}
-          position={position++}
-        >
-          <IndexTable.Cell />
-          <IndexTable.Cell />
-          <IndexTable.Cell />
-          <IndexTable.Cell>{storeLink(store.shop)}</IndexTable.Cell>
-          <IndexTable.Cell>
-            <RoleBadge flags={store} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>{store.visitCount}</IndexTable.Cell>
-          <IndexTable.Cell>
-            <RelativeTime iso={store.lastSeenAt} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <RelativeTime iso={store.firstSeenAt} />
-          </IndexTable.Cell>
-          <IndexTable.Cell>
-            <Button
-              size="slim"
-              variant="tertiary"
-              onClick={() =>
-                navigate(
-                  `/app-visitors/person/${store.appUserId}?store=${encodeURIComponent(store.shop)}`,
-                )
-              }
-            >
-              Details
-            </Button>
-          </IndexTable.Cell>
-        </IndexTable.Row>,
-      );
-    }
   }
 
-  const pagination = data?.pagination;
-
   return (
-    <IndexTable
-      resourceName={{ singular: "visitor", plural: "visitors" }}
-      itemCount={people.length}
-      headings={HEADINGS}
-      selectable={false}
-      loading={loading}
-      emptyState={
-        <EmptyState heading="No visitors match" image="">
-          <p>Try clearing the search or filters.</p>
-        </EmptyState>
-      }
-      pagination={{
-        hasPrevious: pagination?.hasPrevPage,
-        hasNext: pagination?.hasNextPage,
-        label: pagination
-          ? `${page} / ${Math.max(1, pagination.totalPages)}`
-          : "",
-        onPrevious: () => onPage(page - 1),
-        onNext: () => onPage(page + 1),
-      }}
-    >
-      {rows}
-    </IndexTable>
+    <ListTable label="Visitors" headings={headings} numericColumns={[4]}>
+      {people.map((person) => {
+        const { appUserId, stores } = person;
+        const open = expanded.has(appUserId);
+        const name = visitorName(person);
+        const details = personHistoryPath(appUserId);
+        const storesId = `visitor-stores-${appUserId}`;
+
+        return (
+          <Fragment key={appUserId}>
+            <DetailsRow to={details}>
+              <th scope="row" role="rowheader">
+                <Link className="visitor-entity" to={details}>
+                  {name}
+                </Link>
+                {person.email && name !== person.email && (
+                  <span className="visitor-secondary">{person.email}</span>
+                )}
+                {person.email && (
+                  <span className="visitor-meta">
+                    <TeamBadge email={person.email} />
+                  </span>
+                )}
+              </th>
+              <td role="cell">
+                <span className="visitor-cell-label" aria-hidden="true">
+                  Store and role
+                </span>
+                {person.storeCount > 1 ? (
+                  <>
+                    <Button
+                      variant="plain"
+                      icon={open ? ChevronDownIcon : ChevronRightIcon}
+                      accessibilityLabel={`${open ? "Hide" : "Show"} ${person.storeCount} stores for ${name}`}
+                      ariaExpanded={open}
+                      ariaControls={open ? storesId : undefined}
+                      onClick={() => toggle(appUserId)}
+                    >
+                      {`${person.storeCount} stores`}
+                    </Button>
+                    <span className="visitor-secondary">
+                      <RoleSummary roles={person.roles} />
+                    </span>
+                  </>
+                ) : stores[0] ? (
+                  <>
+                    <StoreIdentity store={stores[0]} />
+                    <span className="visitor-meta">
+                      <RoleBadge flags={stores[0]} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="visitor-secondary">Store unavailable</span>
+                )}
+              </td>
+              <DateCell label="Last seen" iso={person.lastSeenAt} />
+              <DateCell label="First seen" iso={person.firstSeenAt} />
+              <NumericCell label="Visits">{person.visitCount}</NumericCell>
+            </DetailsRow>
+            {open && (
+              <tr role="row" className="visitor-expanded">
+                <td role="cell" colSpan={headings.length}>
+                  <ul
+                    id={storesId}
+                    className="visitor-roster"
+                    aria-label={`Stores for ${name}`}
+                  >
+                    {stores.map((store) => (
+                      <li key={store.appUserId}>
+                        <div>
+                          <StoreIdentity store={store} />
+                          <span className="visitor-meta">
+                            <RoleBadge flags={store} />
+                            <StatusBadge status={store.appStatus} />
+                          </span>
+                        </div>
+                        <div className="visitor-store-activity">
+                          <span>
+                            {store.visitCount}{" "}
+                            {store.visitCount === 1 ? "visit" : "visits"}
+                          </span>
+                          <span>
+                            Last seen <RelativeTime iso={store.lastSeenAt} />
+                          </span>
+                          <span>
+                            First seen <RelativeTime iso={store.firstSeenAt} />
+                          </span>
+                          <Link
+                            className="visitor-entity"
+                            to={personHistoryPath(store.appUserId, store.shop)}
+                            aria-label={`Visit history for ${name} at ${store.storeName || store.shop}`}
+                          >
+                            Visit history
+                          </Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            )}
+          </Fragment>
+        );
+      })}
+    </ListTable>
   );
 }

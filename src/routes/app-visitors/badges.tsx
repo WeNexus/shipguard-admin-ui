@@ -1,4 +1,4 @@
-import { Badge, InlineStack, Tooltip, Text } from "@shopify/polaris";
+import { Badge, Text } from "@shopify/polaris";
 import type { ReactNode } from "react";
 import {
   formatDateTime,
@@ -9,62 +9,77 @@ import {
 } from "./helpers";
 import type { RoleCounts, RoleFlags, VisitorRole } from "./type";
 
-const ROLE_TONE: Record<
-  VisitorRole,
-  "success" | "info" | "attention" | undefined
-> = {
-  owner: "success",
-  collaborator: "info",
-  staff: undefined,
-  // Null flags mean Shopify never told us — not "staff".
-  unknown: "attention",
-};
-
 export function RoleBadge({ flags }: { flags: RoleFlags }) {
-  const role = roleOf(flags);
-  return <Badge tone={ROLE_TONE[role]}>{ROLE_LABEL[role]}</Badge>;
+  return (
+    <Text as="span" variant="bodySm" tone="subdued">
+      {ROLE_LABEL[roleOf(flags)]}
+    </Text>
+  );
 }
 
-/** One role → its badge; a person with different roles per store → `Owner ×1 · Staff ×2`. */
 export function RoleSummary({ roles }: { roles: RoleCounts }) {
   const present = (Object.keys(roles) as VisitorRole[]).filter(
     (r) => roles[r] > 0,
   );
   if (present.length === 1) {
-    const role = present[0];
-    return <Badge tone={ROLE_TONE[role]}>{ROLE_LABEL[role]}</Badge>;
+    return ROLE_LABEL[present[0]];
   }
-  return (
-    <Text as="span" variant="bodySm">
-      {present.map((r) => `${ROLE_LABEL[r]} ×${roles[r]}`).join(" · ")}
-    </Text>
-  );
+  return present.map((r) => `${ROLE_LABEL[r]} ×${roles[r]}`).join(" · ");
 }
 
 /** Marks our own people, so they stay listed but never pass for a merchant. */
 export function TeamBadge({ email }: { email: string | null }) {
-  return isTeam(email) ? <Badge tone="info-strong">Our team</Badge> : null;
+  return isTeam(email) ? <Badge tone="info">Our team</Badge> : null;
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const uninstalled = status === "UNINSTALLED";
+  if (status === "UNINSTALLED")
+    return <Badge tone="critical">Uninstalled</Badge>;
   return (
-    <Badge tone={uninstalled ? "critical" : "success"}>
-      {uninstalled
-        ? "Uninstalled"
-        : status.charAt(0) + status.slice(1).toLowerCase()}
-    </Badge>
+    <span
+      className={
+        status === "INSTALLED"
+          ? "visitor-status visitor-status--installed"
+          : "visitor-status"
+      }
+    >
+      {status
+        ? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ")
+        : "Unknown status"}
+    </span>
   );
 }
 
-/** Relative time with the exact timestamp on hover. */
 export function RelativeTime({ iso }: { iso: string }) {
   return (
-    <Tooltip content={formatDateTime(iso)}>
-      <Text as="span" variant="bodySm" tone="subdued">
-        {formatRelative(iso)}
-      </Text>
-    </Tooltip>
+    <time dateTime={iso} title={formatDateTime(iso)}>
+      {formatRelative(iso)}
+    </time>
+  );
+}
+
+export function ListTimestamp({ iso }: { iso: string }) {
+  const date = new Date(iso);
+  const recent = Date.now() - date.getTime() < 30 * 24 * 60 * 60 * 1000;
+  const timestamp = date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year:
+      date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return (
+    <time dateTime={iso} title={formatDateTime(iso)}>
+      {recent ? (
+        <>
+          {formatRelative(iso)}
+          <span className="visitor-secondary">{timestamp}</span>
+        </>
+      ) : (
+        timestamp
+      )}
+    </time>
   );
 }
 
@@ -76,11 +91,9 @@ export function LabeledValue({
   children: ReactNode;
 }) {
   return (
-    <InlineStack gap="200" blockAlign="center">
-      <Text as="span" tone="subdued">
-        {label}
-      </Text>
-      {children}
-    </InlineStack>
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
   );
 }

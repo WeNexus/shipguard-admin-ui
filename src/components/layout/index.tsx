@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { INavItem } from "./type";
+import type { INavItem, TopBarSlots } from "./type";
 import { Navigate, Outlet, useLocation } from "react-router";
 import {
   HomeIcon,
@@ -16,6 +16,8 @@ import useAuth from "../../hooks/use-auth";
 const Layout = () => {
   const isLoggedIn = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [heading, setHeading] = useState<TopBarSlots["heading"]>(null);
+  const [actions, setActions] = useState<TopBarSlots["actions"]>(null);
   const location = useLocation();
 
   const navItems: INavItem[] = useMemo(() => {
@@ -79,9 +81,11 @@ const Layout = () => {
           onMenuButtonClick={() => setSidebarOpen(true)}
           open={sidebarOpen}
           activeNavItem={activeNavItem}
+          headingRef={setHeading}
+          actionsRef={setActions}
         />
         <main className="flex-1 overflow-y-auto">
-          <Outlet />
+          <Outlet context={{ heading, actions } satisfies TopBarSlots} />
         </main>
       </div>
     </div>

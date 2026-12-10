@@ -1,0 +1,290 @@
+.visitor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-space-200);
+  padding: var(--p-space-300) var(--p-space-400);
+}
+
+.visitor-search {
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+}
+
+.visitor-sort {
+  flex: 0 1 13rem;
+}
+
+.visitor-result-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-space-200) var(--p-space-300);
+  min-block-size: 2rem;
+  padding: 0 var(--p-space-400) var(--p-space-300);
+}
+
+.visitor-result-bar > p {
+  margin: 0;
+  color: var(--p-color-text-secondary);
+}
+
+.visitor-pagination {
+  display: flex;
+  justify-content: flex-end;
+  border-block-start: 1px solid var(--p-color-border-secondary);
+  padding: var(--p-space-200) var(--p-space-400);
+}
+
+.visitor-table-container {
+  container-type: inline-size;
+}
+
+.visitor-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.visitor-table :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  padding: var(--p-space-300) var(--p-space-400);
+  border-block-start: 1px solid var(--p-color-border-secondary);
+  overflow-wrap: anywhere;
+}
+
+.visitor-table thead th {
+  padding-block: var(--p-space-200);
+  background: var(--p-color-bg-surface-secondary);
+  color: var(--p-color-text-secondary);
+  font-size: var(--p-font-size-300);
+  font-weight: var(--p-font-weight-semibold);
+}
+
+.visitor-table thead th:nth-child(1) {
+  inline-size: 31%;
+}
+.visitor-table thead th:nth-child(2) {
+  inline-size: 32%;
+}
+.visitor-table thead th:nth-child(3) {
+  inline-size: 14%;
+}
+.visitor-table thead th:nth-child(4) {
+  inline-size: 13%;
+}
+.visitor-table thead th:nth-child(5) {
+  inline-size: 10%;
+}
+
+.visitor-table--stores thead th:nth-child(2) {
+  inline-size: 34%;
+}
+.visitor-table--stores thead th:nth-child(4) {
+  inline-size: 11%;
+}
+
+.visitor-table tbody th {
+  font-weight: var(--p-font-weight-regular);
+}
+
+.visitor-details-row {
+  cursor: pointer;
+}
+
+.visitor-details-row:focus-within {
+  background: var(--p-color-bg-surface-secondary);
+}
+
+@media (hover: hover) {
+  .visitor-details-row:hover {
+    background: var(--p-color-bg-surface-secondary);
+  }
+}
+
+.visitor-table .visitor-number {
+  text-align: end;
+}
+
+.visitor-cell-label {
+  display: none;
+}
+
+.visitor-table :is(.visitor-number, .visitor-date) {
+  font-variant-numeric: tabular-nums;
+}
+
+.visitor-entity {
+  color: var(--p-color-text);
+  font-weight: var(--p-font-weight-semibold);
+  text-decoration: underline;
+  text-decoration-color: var(--p-color-border);
+  text-underline-offset: 0.17em;
+  overflow-wrap: anywhere;
+}
+
+.visitor-entity:is(:hover, :focus-visible) {
+  color: var(--p-color-text-link);
+  text-decoration-color: currentColor;
+}
+
+.visitor-secondary {
+  display: block;
+  margin-block-start: var(--p-space-050);
+  color: var(--p-color-text-secondary);
+  font-size: var(--p-font-size-300);
+  overflow-wrap: anywhere;
+}
+
+.visitor-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-space-100) var(--p-space-150);
+  margin-block-start: var(--p-space-100);
+}
+
+.visitor-meta:empty {
+  display: none;
+}
+
+.visitor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-space-100);
+  font-size: var(--p-font-size-300);
+  color: var(--p-color-text-secondary);
+}
+
+.visitor-status--installed::before {
+  content: "";
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--p-color-icon-success);
+  flex-shrink: 0;
+}
+
+.visitor-expanded td {
+  background: var(--p-color-bg-surface-secondary);
+  padding-inline-start: var(--p-space-600);
+}
+
+.visitor-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.visitor-roster > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--p-space-200) var(--p-space-400);
+  min-inline-size: 0;
+}
+
+.visitor-roster > li + li {
+  margin-block-start: var(--p-space-300);
+  padding-block-start: var(--p-space-300);
+  border-block-start: 1px solid var(--p-color-border-secondary);
+}
+
+.visitor-store-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-space-100) var(--p-space-300);
+  align-items: baseline;
+}
+
+.visitor-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--p-space-300) var(--p-space-500);
+  margin: 0;
+}
+
+.visitor-summary dt {
+  color: var(--p-color-text-secondary);
+  font-size: var(--p-font-size-300);
+  margin-block-end: var(--p-space-100);
+}
+
+.visitor-summary dd {
+  margin: 0;
+  font-weight: var(--p-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.visitor-event {
+  border-inline-start: 2px solid var(--p-color-border-secondary);
+  padding-inline-start: var(--p-space-300);
+  overflow-wrap: anywhere;
+}
+
+.visitor-event-list {
+  display: grid;
+  gap: var(--p-space-300);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.visitor-event-diff {
+  background: var(--p-color-bg-surface-secondary);
+  border-radius: var(--p-border-radius-200);
+  padding: var(--p-space-200) var(--p-space-300);
+  margin: var(--p-space-100) 0 0;
+  font-size: var(--p-font-size-300);
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 40rem) {
+  .visitor-table :is(thead, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .visitor-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .visitor-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--p-space-200) var(--p-space-300);
+    padding: var(--p-space-300) var(--p-space-400);
+    border-block-start: 1px solid var(--p-color-border-secondary);
+  }
+
+  .visitor-table tbody :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+
+  .visitor-table tbody th,
+  .visitor-table tbody td:nth-child(2),
+  .visitor-table tbody .visitor-expanded td {
+    grid-column: 1 / -1;
+  }
+
+  .visitor-cell-label {
+    display: block;
+    color: var(--p-color-text-secondary);
+    font-size: var(--p-font-size-300);
+  }
+
+  .visitor-table .visitor-number {
+    text-align: start;
+  }
+
+  .visitor-table .visitor-expanded {
+    background: var(--p-color-bg-surface-secondary);
+  }
+}

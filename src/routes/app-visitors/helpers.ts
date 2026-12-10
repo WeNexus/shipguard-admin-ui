@@ -6,6 +6,28 @@ export const fullName = (p: {
   lastName: string | null;
 }): string => [p.firstName, p.lastName].filter(Boolean).join(" ") || "—";
 
+export function visitorName(
+  person: Parameters<typeof fullName>[0] & { email: string | null },
+) {
+  const name = fullName(person);
+  return name === "—" ? person.email || "Unknown visitor" : name;
+}
+
+export const storeHistoryPath = (domain: string, show?: string) =>
+  `/app-visitors/store/${encodeURIComponent(domain)}${show ? `?show=${encodeURIComponent(show)}` : ""}`;
+
+export function personHistoryPath(
+  appUserId: string,
+  domain?: string,
+  show?: string,
+) {
+  const params = new URLSearchParams();
+  if (domain) params.set("store", domain);
+  if (show) params.set("show", show);
+  const query = params.toString();
+  return `/app-visitors/person/${encodeURIComponent(appUserId)}${query ? `?${query}` : ""}`;
+}
+
 /** Same suffix as the backend's TEAM_EMAIL_SUFFIX (the `hideTeam` filter). */
 const TEAM_EMAIL_SUFFIX = "@wenexus.io";
 
@@ -153,11 +175,17 @@ export function diffPayloads(before: unknown, after: unknown): FieldChange[] {
  * Back to wherever the user came from (keeps the list's filters), or to the list itself when the
  * detail page was opened from a pasted link — then there is no in-app history to go back to.
  */
-export function useBackToList(): () => void {
+export function useBackToList(
+  tab: "visitors" | "stores" = "visitors",
+): () => void {
   const navigate = useNavigate();
   const location = useLocation();
   return () =>
-    location.key === "default" ? navigate("/app-visitors") : navigate(-1);
+    location.key === "default"
+      ? navigate(
+          tab === "visitors" ? "/app-visitors?tab=visitors" : "/app-visitors",
+        )
+      : navigate(-1);
 }
 
 /** Read a list's URL param as a positive page number. */
