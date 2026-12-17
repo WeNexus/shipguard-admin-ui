@@ -19,6 +19,7 @@ import { apiFetch } from "../../../lib/api-client";
 import {
   CATEGORY_SELECT_OPTIONS,
   FEATURE_REQUESTS_PATH,
+  PRIVACY_SELECT_OPTIONS,
   STATUS_SELECT_OPTIONS,
   TEAM_AUTHOR,
   errorText,
@@ -33,6 +34,7 @@ import type {
   AdminFeatureRequestDetail,
   AdminStoreSummary,
   FeatureRequestCategory,
+  FeatureRequestPrivacy,
   FeatureRequestStatus,
 } from "../types";
 import { AttachmentGallery, CommentBubble } from "./comment-bubble";
@@ -42,7 +44,7 @@ interface EditForm {
   description: string;
   category: FeatureRequestCategory;
   status: FeatureRequestStatus;
-  hidden: boolean;
+  privacy: FeatureRequestPrivacy;
 }
 
 const toForm = (row: AdminFeatureRequest): EditForm => ({
@@ -50,7 +52,7 @@ const toForm = (row: AdminFeatureRequest): EditForm => ({
   description: row.description,
   category: row.category,
   status: row.status,
-  hidden: row.hidden,
+  privacy: row.privacy,
 });
 
 // PATCH only what changed, so the backend's audit log `fields` names what was actually edited.
@@ -61,7 +63,7 @@ const changedFields = (row: AdminFeatureRequest, form: EditForm) => {
     patch.description = form.description.trim();
   if (form.category !== row.category) patch.category = form.category;
   if (form.status !== row.status) patch.status = form.status;
-  if (form.hidden !== row.hidden) patch.hidden = form.hidden;
+  if (form.privacy !== row.privacy) patch.privacy = form.privacy;
   return patch;
 };
 
@@ -107,33 +109,6 @@ const StoreChip = ({ store }: { store: AdminStoreSummary | null }) =>
     </Tooltip>
   ) : null;
 
-const Toggle = ({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-}) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    onClick={() => onChange(!checked)}
-    className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors ${
-      checked ? "bg-[#303030]" : "bg-[#cccccc]"
-    }`}
-  >
-    <span
-      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
-        checked ? "left-[18px]" : "left-0.5"
-      }`}
-    />
-  </button>
-);
-
 const DetailRow = ({
   label,
   children,
@@ -162,12 +137,10 @@ export function FeatureRequestDetailModal({
   id,
   onClose,
   onChanged,
-  onDeleted,
 }: {
   id: string | null;
   onClose: () => void;
-  onChanged: (row: AdminFeatureRequest) => void;
-  onDeleted: (id: string) => void;
+  onChanged: () => void;
 }) {
   const [detail, setDetail] = useState<AdminFeatureRequestDetail | null>(null);
   const [form, setForm] = useState<EditForm | null>(null);
@@ -183,19 +156,21 @@ export function FeatureRequestDetailModal({
   const [showAllComments, setShowAllComments] = useState(false);
   const [votersOpen, setVotersOpen] = useState(false);
 
-  const load = useCallback(async (requestId: string) => {
+  const load = useCallback(async (requestId: string, signal: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
       const row = await apiFetch<AdminFeatureRequestDetail>(
         `${FEATURE_REQUESTS_PATH}/${requestId}`,
+        { signal },
       );
+      if (signal.aborted) return;
       setDetail(row);
       setForm(toForm(row));
     } catch (e) {
-      setError(errorText(e, "Could not load the request"));
+      if (!signal.aborted) setError(errorText(e, "Could not load the request"));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, []);
 
@@ -206,12 +181,16 @@ export function FeatureRequestDetailModal({
     setReply("");
     setShowAllComments(false);
     setVotersOpen(false);
-    if (id) load(id);
+    if (!id) return;
+    const controller = new AbortController();
+    void load(id, controller.signal);
+    return () => controller.abort();
   }, [id, load]);
 
   const patch = detail && form ? changedFields(detail, form) : {};
   const dirty = Object.keys(patch).length > 0;
   const canSave = dirty && !!form?.title.trim() && !!form?.description.trim();
+  const busy = saving || posting || removingCommentId !== null;
 
   const discard = () => {
     if (detail) setForm(toForm(detail));
@@ -224,7 +203,7 @@ export function FeatureRequestDetailModal({
   const visibleComments = detail ? detail.comments.slice(hiddenCount) : [];
 
   const save = async () => {
-    if (!detail || !dirty) return;
+    if (!detail || !canSave || busy) return;
     setSaving(true);
     setError(null);
     try {
@@ -234,7 +213,7 @@ export function FeatureRequestDetailModal({
       );
       setDetail((prev) => (prev ? { ...prev, ...updated } : prev));
       setForm(toForm(updated));
-      onChanged(updated);
+      onChanged();
     } catch (e) {
       setError(errorText(e, "Could not save the request"));
     } finally {
@@ -243,14 +222,14 @@ export function FeatureRequestDetailModal({
   };
 
   const remove = async () => {
-    if (!detail) return;
+    if (!detail || busy) return;
     setSaving(true);
     setError(null);
     try {
       await apiFetch(`${FEATURE_REQUESTS_PATH}/${detail.id}`, {
         method: "DELETE",
       });
-      onDeleted(detail.id);
+      onChanged();
       onClose();
     } catch (e) {
       setError(errorText(e, "Could not delete the request"));
@@ -260,7 +239,7 @@ export function FeatureRequestDetailModal({
   };
 
   const postReply = async () => {
-    if (!detail || !reply.trim()) return;
+    if (!detail || !reply.trim() || busy) return;
     setPosting(true);
     setError(null);
     try {
@@ -274,7 +253,7 @@ export function FeatureRequestDetailModal({
         comment_count: detail.comment_count + 1,
       };
       setDetail(next);
-      onChanged(next);
+      onChanged();
       setReply("");
     } catch (e) {
       setError(errorText(e, "Could not post the reply"));
@@ -285,7 +264,7 @@ export function FeatureRequestDetailModal({
 
   // Soft delete: the comment stays here, dimmed, but merchants stop seeing it.
   const removeComment = async (commentId: string) => {
-    if (!detail) return;
+    if (!detail || busy) return;
     setRemovingCommentId(commentId);
     setError(null);
     try {
@@ -304,7 +283,7 @@ export function FeatureRequestDetailModal({
         comment_count: Math.max(0, detail.comment_count - 1),
       };
       setDetail(next);
-      onChanged(next);
+      onChanged();
     } catch (e) {
       setError(errorText(e, "Could not delete the comment"));
     } finally {
@@ -425,6 +404,7 @@ export function FeatureRequestDetailModal({
                                   icon={DeleteIcon}
                                   accessibilityLabel="Delete comment"
                                   loading={removingCommentId === comment.id}
+                                  disabled={busy}
                                   onClick={() => removeComment(comment.id)}
                                 />
                               </Tooltip>
@@ -451,7 +431,7 @@ export function FeatureRequestDetailModal({
                       <Button
                         onClick={postReply}
                         loading={posting}
-                        disabled={!reply.trim()}
+                        disabled={!reply.trim() || busy}
                       >
                         Post reply
                       </Button>
@@ -483,24 +463,24 @@ export function FeatureRequestDetailModal({
 
                 <Divider />
 
-                <div className="flex items-start justify-between gap-3">
-                  <BlockStack gap="100">
-                    <Text as="span" variant="bodySm" fontWeight="semibold">
-                      Show on merchant board
-                    </Text>
-                    <Text as="span" variant="bodyXs" tone="subdued">
-                      When off, merchants can't see this request. Votes and
-                      comments are kept.
-                    </Text>
-                  </BlockStack>
-                  <Toggle
-                    label="Show on merchant board"
-                    checked={!form.hidden}
-                    onChange={(visible) =>
-                      setForm({ ...form, hidden: !visible })
-                    }
-                  />
-                </div>
+                <Select
+                  label="Privacy"
+                  options={PRIVACY_SELECT_OPTIONS.filter(
+                    ({ value }) => value !== "REQUEST_OWNER_ONLY" || detail.store !== null,
+                  )}
+                  value={form.privacy}
+                  onChange={(privacy) =>
+                    setForm({ ...form, privacy: privacy as FeatureRequestPrivacy })
+                  }
+                  disabled={saving}
+                  helpText={
+                    form.privacy === "ALL" && detail.privacy !== "ALL"
+                      ? "Every store will be able to read this request and its existing comments."
+                      : form.privacy === "REQUEST_OWNER_ONLY"
+                        ? "The submitting store and ShipGuard admins can read this request and its comments."
+                        : undefined
+                  }
+                />
 
                 <Divider />
 
@@ -572,6 +552,7 @@ export function FeatureRequestDetailModal({
                   tone="critical"
                   onClick={remove}
                   loading={saving}
+                  disabled={busy}
                 >
                   Yes, delete
                 </Button>
@@ -588,6 +569,7 @@ export function FeatureRequestDetailModal({
                 tone="critical"
                 icon={DeleteIcon}
                 onClick={() => setConfirmDelete(true)}
+                disabled={busy}
               >
                 Delete request
               </Button>
@@ -610,7 +592,7 @@ export function FeatureRequestDetailModal({
                 variant="primary"
                 onClick={save}
                 loading={saving}
-                disabled={!canSave}
+                disabled={!canSave || busy}
               >
                 Save changes
               </Button>

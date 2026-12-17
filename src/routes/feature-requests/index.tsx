@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge,
   Banner,
@@ -16,6 +16,8 @@ import useDebounce from "../../hooks/debounce";
 import {
   CATEGORY_SELECT_OPTIONS,
   FEATURE_REQUESTS_PATH,
+  PRIVACY_LABELS,
+  PRIVACY_SELECT_OPTIONS,
   STATUS_SELECT_OPTIONS,
   badgeTone,
   categoryLabel,
@@ -39,10 +41,9 @@ const CATEGORY_FILTER_OPTIONS = [
   { label: "All categories", value: "" },
   ...CATEGORY_SELECT_OPTIONS,
 ];
-const VISIBILITY_OPTIONS = [
-  { label: "Visible and hidden", value: "" },
-  { label: "Visible only", value: "false" },
-  { label: "Hidden only", value: "true" },
+const PRIVACY_FILTER_OPTIONS = [
+  { label: "All privacy levels", value: "" },
+  ...PRIVACY_SELECT_OPTIONS,
 ];
 const SORT_OPTIONS = [
   { label: "Most voted", value: "votes" },
@@ -54,7 +55,7 @@ export default function FeatureRequests() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
-  const [hidden, setHidden] = useState("");
+  const [privacy, setPrivacy] = useState("");
   const [sort, setSort] = useState("votes");
 
   const [rows, setRows] = useState<AdminFeatureRequest[]>([]);
@@ -62,6 +63,8 @@ export default function FeatureRequests() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const listRequest = useRef<AbortController | null>(null);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -69,49 +72,56 @@ export default function FeatureRequests() {
   const debouncedSearch = useDebounce(search, 500);
 
   const fetchPage = useCallback(
-    (cursor?: string) =>
+    (signal: AbortSignal, cursor?: string) =>
       apiFetch<AdminFeatureRequestPage>(FEATURE_REQUESTS_PATH, {
+        signal,
         query: {
           q: debouncedSearch.trim() || undefined,
           status: status || undefined,
           category: category || undefined,
-          hidden: hidden || undefined,
+          privacy: privacy || undefined,
           sort,
           limit: PAGE_SIZE,
           cursor,
         },
       }),
-    [debouncedSearch, status, category, hidden, sort],
+    [debouncedSearch, status, category, privacy, sort],
   );
 
   useEffect(() => {
-    // A filter change while the previous page is in flight must not land the stale rows.
-    let active = true;
+    const controller = new AbortController();
+    listRequest.current = controller;
+    const { signal } = controller;
     setLoading(true);
+    setLoadingMore(false);
+    setRows([]);
+    setNextCursor(null);
     setError(null);
-    fetchPage()
+    fetchPage(signal)
       .then((page) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setRows(page.items);
         setNextCursor(page.nextCursor);
       })
       .catch((e) => {
-        if (active) setError(errorText(e, "Could not load feature requests"));
+        if (!signal.aborted) setError(errorText(e, "Could not load feature requests"));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [fetchPage]);
+  }, [fetchPage, refresh]);
 
   const loadMore = async () => {
-    if (!nextCursor) return;
+    const signal = listRequest.current?.signal;
+    if (!nextCursor || loading || loadingMore || !signal || signal.aborted) return;
     setLoadingMore(true);
     setError(null);
     try {
-      const page = await fetchPage(nextCursor);
+      const page = await fetchPage(signal, nextCursor);
+      if (signal.aborted) return;
       // Vote-sorted pages can shift between requests; drop rows we already show.
       setRows((prev) => {
         const seen = new Set(prev.map((row) => row.id));
@@ -119,30 +129,25 @@ export default function FeatureRequests() {
       });
       setNextCursor(page.nextCursor);
     } catch (e) {
-      setError(errorText(e, "Could not load more requests"));
+      if (!signal.aborted) setError(errorText(e, "Could not load more requests"));
     } finally {
-      setLoadingMore(false);
+      if (!signal.aborted) setLoadingMore(false);
     }
   };
 
-  const replaceRow = useCallback((updated: AdminFeatureRequest) => {
-    setRows((prev) =>
-      prev.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)),
-    );
-  }, []);
-
-  const removeRow = useCallback((id: string) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
+  const reload = useCallback(() => {
+    listRequest.current?.abort();
+    setRefresh((previous) => previous + 1);
   }, []);
 
   const clearFilters = () => {
     setSearch("");
     setStatus("");
     setCategory("");
-    setHidden("");
+    setPrivacy("");
   };
 
-  const isFiltered = !!(search || status || category || hidden);
+  const isFiltered = !!(search || status || category || privacy);
 
   return (
     <Page fullWidth title="Feature Requests">
@@ -178,10 +183,10 @@ export default function FeatureRequests() {
             </div>
             <div className="min-w-44">
               <Select
-                label="Visibility"
-                options={VISIBILITY_OPTIONS}
-                value={hidden}
-                onChange={setHidden}
+                label="Privacy"
+                options={PRIVACY_FILTER_OPTIONS}
+                value={privacy}
+                onChange={setPrivacy}
               />
             </div>
             <div className="min-w-36">
@@ -240,8 +245,10 @@ export default function FeatureRequests() {
                       <Text as="span" variant="bodySm" fontWeight="medium">
                         {row.title}
                       </Text>
-                      {row.hidden ? (
-                        <Badge tone="critical">Hidden</Badge>
+                      {row.privacy !== "ALL" ? (
+                        <Badge tone={row.privacy === "ADMIN_ONLY" ? "critical" : "info"}>
+                          {PRIVACY_LABELS[row.privacy]}
+                        </Badge>
                       ) : null}
                     </InlineStack>
                     <Text as="span" variant="bodyXs" tone="subdued">
@@ -311,16 +318,16 @@ export default function FeatureRequests() {
       </div>
 
       <FeatureRequestDetailModal
+        key={openId}
         id={openId}
-        onClose={() => setOpenId(null)}
-        onChanged={replaceRow}
-        onDeleted={removeRow}
+        onClose={() => setOpenId((current) => (current === openId ? null : current))}
+        onChanged={reload}
       />
 
       <CreateFeatureRequestModal
         open={creating}
         onClose={() => setCreating(false)}
-        onCreated={(row) => setRows((prev) => [row, ...prev])}
+        onCreated={reload}
       />
     </Page>
   );

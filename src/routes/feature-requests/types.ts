@@ -7,6 +7,18 @@
 export type FeatureRequestStatus =
   "UNDER_REVIEW" | "PLANNED" | "IN_PROGRESS" | "SHIPPED";
 
+export const PRIVACY_LABELS = {
+  ALL: "All stores",
+  REQUEST_OWNER_ONLY: "Request owner only",
+  ADMIN_ONLY: "Admins only",
+} as const;
+
+export type FeatureRequestPrivacy = keyof typeof PRIVACY_LABELS;
+
+export const PRIVACY_SELECT_OPTIONS = Object.entries(PRIVACY_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
+
 export type FeatureRequestCategory =
   | "SHIPPING_PROTECTION"
   | "WIDGET_DESIGN"
@@ -38,8 +50,7 @@ export interface AdminFeatureRequest {
   category: FeatureRequestCategory;
   vote_count: number;
   comment_count: number;
-  hidden: boolean;
-  hidden_at: string | null;
+  privacy: FeatureRequestPrivacy;
   status_changed_at: string | null;
   is_team: boolean;
   store: AdminStoreSummary | null;
