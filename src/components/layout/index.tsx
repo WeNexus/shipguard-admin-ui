@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { INavItem, TopBarSlots } from "./type";
 import { Navigate, Outlet, useLocation } from "react-router";
 import {
+  DeliveryIcon,
   HomeIcon,
   LightbulbIcon,
   OrderIcon,
@@ -25,6 +26,11 @@ const Layout = () => {
       { name: "Dashboard", url: "/", icon: HomeIcon },
       { name: "Subscribers", url: "/subscribers", icon: PackageIcon },
       { name: "Orders", url: "/orders", icon: OrderIcon },
+      {
+        name: "Order Tracking (beta)",
+        url: "/order-tracking",
+        icon: DeliveryIcon,
+      },
       { name: "Integrations", url: "/integrations", icon: OrderIcon },
       {
         name: "Activity Log",
