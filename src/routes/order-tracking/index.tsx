@@ -17,9 +17,6 @@ import {
 import { FilterIcon, RefreshIcon, SearchIcon } from "@shopify/polaris-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import TopBarContent, {
-  TopBarTitle,
-} from "../../components/layout/topbar-content";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import {
   DEFAULT_SHIPPED,
@@ -250,9 +247,7 @@ export default function OrderTracking() {
 
   return (
     <>
-      <TopBarContent
-        heading={<TopBarTitle>Order Tracking (beta)</TopBarTitle>}
-      />
+      {/* No TopBarContent: the top bar already titles sidebar pages with their nav name. */}
       <Page fullWidth>
         <BlockStack gap="400">
           <InlineStack align="space-between" blockAlign="end" gap="300">
