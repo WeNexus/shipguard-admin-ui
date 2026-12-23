@@ -14,7 +14,7 @@
 - Feature-local types live in that feature's `type.ts`; feature-local sub-components/hooks live in `components/`/`hooks/` subfolders.
 - Data fetching happens in the page component via `useEffect` + `fetch` against `${BASE_URL}`; state is plain `useState`. No global store/data-fetching library.
 - All API base URLs come from `src/config/index.ts` — do not hardcode `BASE_URL` elsewhere.
-- Controls use Shopify Polaris; layout/spacing uses Tailwind utility classes.
+- Controls use Polaris web components 2.0 through `src/components/ui`; never add `@shopify/polaris` (React) back. Layout/spacing uses Tailwind utility classes.
 - Search/filter lists debounce input through `useDebounce`, reset to page 1 on filter/search change.
 - Routing is a single hash router in `src/routes.tsx`; protected pages are wrapped in `<Layout>` which enforces auth.
 

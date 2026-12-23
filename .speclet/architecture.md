@@ -10,7 +10,7 @@ activity logs, review statistics, and per-store + global settings.
 ## Directory Structure
 ```
 src/
-├── main.tsx                 # bootstrap: Polaris AppProvider + RouterProvider
+├── main.tsx                 # bootstrap: RouterProvider
 ├── routes.tsx               # createHashRouter route table
 ├── App.tsx                  # index route → Dashboard inside Layout
 ├── config/index.ts          # BASE_URL + shared constants (DEFAULT_SUSPEND_REASON)
@@ -41,7 +41,8 @@ src/
 ## Modules / Packages
 | Module | Path | Responsibility |
 |---|---|---|
-| Bootstrap | `src/main.tsx`, `src/routes.tsx` | Mount app, Polaris provider, hash routing |
+| Bootstrap | `src/main.tsx`, `src/routes.tsx` | Mount app, hash routing |
+| UI kit | `src/components/ui/` | React wrappers for the Polaris 2.0 `s-*` components, plus the parts Polaris lacks (tabs, toast, pagination, skeleton) |
 | Auth | `src/auth/`, `src/hooks/use-auth.ts` | localStorage-based login gate |
 | Layout | `src/components/layout/` | Sidebar + topbar shell, per-route auth guard, active-nav logic |
 | Dashboard | `src/components/dashboard/` | KPI cards + line/pie charts (currently static/mock data) |
@@ -67,7 +68,7 @@ src/
 | `vite.config.ts` | Vite + React + Tailwind plugins |
 
 ## Data Flow
-1. `main.tsx` mounts `RouterProvider` (hash router) inside Polaris `AppProvider`.
+1. `main.tsx` mounts `RouterProvider` (hash router).
 2. A route renders `<Layout>` which calls `useAuth()`; no `userEmail` in localStorage → `<Navigate to="/login" />`.
 3. `login.tsx` POSTs `email`/`password` (FormData) to `${BASE_URL}/admin/api`; on `redirect` it stores `userEmail` and navigates home.
 4. Page components fetch their own data in `useEffect` from `${BASE_URL}/admin/api/...`, holding `data/loading/pagination/filters` in `useState`; search terms pass through `useDebounce`.
@@ -80,7 +81,7 @@ src/
 | ShipGuard backend | REST/JSON | `BASE_URL` hardcoded in `src/config/index.ts` (`https://shipguard.app`); endpoints under `/admin/api`, `/admin-app-control`, `/admin/subscribers/subscription` |
 | DigitalOcean Spaces CDN | Static assets | Logo/image URLs hardcoded in `login.tsx` |
 | GitHub Pages | Hosting | `gh-pages -d dist`, base path `/shipguard-admin-ui/` |
-| Shopify Polaris | UI kit | `@shopify/polaris` + icons + viz |
+| Shopify Polaris 2.0 | UI kit | `https://cdn.shopify.com/shopifycloud/polaris-2.js`, loaded in `index.html`; types from `@shopify/polaris-types` |
 
 ## Known Technical Debt
 - **SECURITY / CRITICAL**: `eslint.config.js` has a large block of obfuscated JavaScript appended after the config export (self-decoding string array, `require` hijack, packed payload). This is not legitimate ESLint config and resembles injected malware. It must be reviewed and removed before `npm run lint`/`build` is trusted. Also review `pnpm-lock.yaml` and `node_modules` provenance and the checked-in `Shipguard-admin.zip`.
