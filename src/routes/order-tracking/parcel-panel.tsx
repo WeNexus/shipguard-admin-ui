@@ -1,20 +1,15 @@
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Button,
-  Divider,
-  InlineStack,
-  SkeletonBodyText,
-  Text,
-} from "@shopify/polaris";
-import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-  ExternalIcon,
-  XIcon,
-} from "@shopify/polaris-icons";
+  SBadge,
+  SBanner,
+  SButton,
+  SDivider,
+  SHeading,
+  SLink,
+  SParagraph,
+  SStack,
+  SText,
+  SkeletonText,
+} from "../../components/ui";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import {
@@ -48,27 +43,23 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <BlockStack gap="200">
-      <Text as="h3" variant="headingSm">
-        {title}
-      </Text>
+    <SStack gap="small-200">
+      <SHeading>{title}</SHeading>
       {children}
-    </BlockStack>
+    </SStack>
   );
 }
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <InlineStack gap="200" wrap={false} blockAlign="start">
-      <Box minWidth="8.5rem">
-        <Text as="span" tone="subdued">
-          {label}
-        </Text>
-      </Box>
-      <Text as="span" breakWord>
-        {value ?? "—"}
-      </Text>
-    </InlineStack>
+    <div className="flex items-start gap-2">
+      <div className="w-34 shrink-0">
+        <SText color="subdued">{label}</SText>
+      </div>
+      <div className="min-w-0 break-words">
+        <SText>{value ?? "—"}</SText>
+      </div>
+    </div>
   );
 }
 
@@ -144,96 +135,94 @@ export default function ParcelPanel({
     <>
       <div className="fixed inset-0 z-30 bg-black/20" onClick={onClose} />
       <aside
-        className="fixed right-0 top-0 z-40 h-full w-full max-w-[560px] overflow-y-auto bg-white shadow-2xl"
+        className="fixed right-0 top-0 z-40 h-full w-full max-w-[560px] overflow-y-auto bg-pui-surface shadow-pui-popover sm:rounded-l-pui-section"
         aria-label="Parcel details"
       >
-        <div className="sticky top-0 z-10 border-b border-gray-200 bg-white px-5 py-3">
-          <InlineStack align="space-between" blockAlign="center" wrap={false}>
-            <BlockStack gap="050">
-              <Text as="h2" variant="headingMd">
+        <div className="sticky top-0 z-10 border-b border-pui-border-subdued bg-pui-surface px-5 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <SHeading>
                 {p ? `Order ${p.orderName ?? "(unknown)"}` : "Parcel"}
-              </Text>
+              </SHeading>
               {p && (
-                <Text as="span" tone="subdued" variant="bodySm">
-                  {p.storeName ?? p.storeDomain}
-                </Text>
+                <SText color="subdued">{p.storeName ?? p.storeDomain}</SText>
               )}
-            </BlockStack>
-            <InlineStack gap="100" wrap={false}>
-              <Button
-                icon={ChevronUpIcon}
+            </div>
+            <div className="flex shrink-0 gap-1">
+              <SButton
+                icon="chevron-up"
                 accessibilityLabel="Previous parcel (↑)"
                 disabled={!onPrev}
                 onClick={onPrev}
                 variant="tertiary"
               />
-              <Button
-                icon={ChevronDownIcon}
+              <SButton
+                icon="chevron-down"
                 accessibilityLabel="Next parcel (↓)"
                 disabled={!onNext}
                 onClick={onNext}
                 variant="tertiary"
               />
-              <Button
-                icon={XIcon}
+              <SButton
+                icon="x"
                 accessibilityLabel="Close (Esc)"
                 onClick={onClose}
                 variant="tertiary"
               />
-            </InlineStack>
-          </InlineStack>
+            </div>
+          </div>
         </div>
 
-        <Box padding="500">
-          {!current && <SkeletonBodyText lines={12} />}
+        <div className="p-5" aria-busy={!current}>
+          {!current && <SkeletonText lines={12} />}
           {current?.error && (
-            <Banner tone="critical" title="Couldn’t load this parcel">
-              <p>{current.error}</p>
-            </Banner>
+            <SBanner tone="critical" heading="Couldn’t load this parcel">
+              {current.error}
+            </SBanner>
           )}
           {d && p && (
-            <BlockStack gap="500">
-              <InlineStack gap="200" blockAlign="center">
-                <Badge tone={viewTone(p.view)}>{viewLabel(p.view)}</Badge>
-                <Text as="span" tone="subdued">
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <SBadge tone={viewTone(p.view)}>{viewLabel(p.view)}</SBadge>
+                <SText color="subdued">
                   {p.lastEventAt
                     ? `Last update ${formatDate(p.lastEventAt)}`
                     : "No update from the carrier yet"}
-                </Text>
-              </InlineStack>
+                </SText>
+              </div>
               {p.stopReason && (
-                <Banner tone="warning" title="We stopped tracking this parcel">
-                  <p>{reasonSentence(p.stopReason)}</p>
-                </Banner>
+                <SBanner
+                  tone="warning"
+                  heading="We stopped tracking this parcel"
+                >
+                  {reasonSentence(p.stopReason)}
+                </SBanner>
               )}
               {d.customer?.orderCancelledAt && (
-                <Banner tone="warning">
-                  <p>
-                    This order was cancelled on{" "}
-                    {formatDate(d.customer.orderCancelledAt)}.
-                  </p>
-                </Banner>
+                <SBanner tone="warning">
+                  {`This order was cancelled on ${formatDate(d.customer.orderCancelledAt)}.`}
+                </SBanner>
               )}
-              <InlineStack gap="200">
+              <div className="flex flex-wrap gap-2">
                 {d.links.shopifyOrder && (
-                  <Button
-                    url={d.links.shopifyOrder}
+                  <SButton
+                    href={d.links.shopifyOrder}
                     target="_blank"
-                    icon={ExternalIcon}
+                    icon="external"
                   >
                     Open in Shopify
-                  </Button>
+                  </SButton>
                 )}
                 {d.links.trackPage && (
-                  <Button
-                    url={d.links.trackPage}
+                  <SButton
+                    href={d.links.trackPage}
                     target="_blank"
-                    icon={ExternalIcon}
+                    icon="external"
                   >
                     Customer’s tracking page
-                  </Button>
+                  </SButton>
                 )}
-              </InlineStack>
+              </div>
 
               <Section title="Parcel">
                 <Field
@@ -253,7 +242,7 @@ export default function ParcelPanel({
                 <Field label="Tracked by" value={providerLabel(p.provider)} />
               </Section>
 
-              <Divider />
+              <SDivider />
               <Section title="Customer">
                 <Field
                   label="Name"
@@ -280,22 +269,22 @@ export default function ParcelPanel({
                       .join(", ")}
                   />
                 ) : (
-                  <Text as="p" tone="subdued">
+                  <SParagraph color="subdued">
                     {d.customer
                       ? "No shipping address on the order."
                       : "Address unavailable (Shopify could not be reached for this store)."}
-                  </Text>
+                  </SParagraph>
                 )}
               </Section>
 
-              <Divider />
+              <SDivider />
               <Section title={`Tracking updates (${events.length})`}>
                 {events.length === 0 ? (
-                  <Text as="p" tone="subdued">
+                  <SParagraph color="subdued">
                     No tracker found — the carrier has not sent any update yet.
-                  </Text>
+                  </SParagraph>
                 ) : (
-                  <ol className="border-l-2 border-gray-200 pl-4">
+                  <ol className="ml-1.5 border-l-2 border-pui-border pl-4">
                     {events.map((e, i) => (
                       <li
                         key={`${e.occurredAt}-${i}`}
@@ -303,99 +292,93 @@ export default function ParcelPanel({
                       >
                         <span
                           className={`absolute -left-[22px] top-1.5 h-2.5 w-2.5 rounded-full ${
-                            i === 0 ? "bg-green-600" : "bg-gray-300"
+                            i === 0 ? "bg-pui-success" : "bg-pui-border-control"
                           }`}
                         />
-                        <Text
-                          as="p"
-                          fontWeight={i === 0 ? "semibold" : "regular"}
-                        >
+                        <SParagraph fontWeight={i === 0 ? "semibold" : "base"}>
                           {e.message || statusLabel(e.status)}
-                        </Text>
-                        <Text as="p" tone="subdued" variant="bodySm">
+                        </SParagraph>
+                        <SParagraph color="subdued" fontSize="small">
                           {[formatDate(e.occurredAt), placeOf(e.location)]
                             .filter(Boolean)
                             .join(" · ")}
-                        </Text>
+                        </SParagraph>
                       </li>
                     ))}
                   </ol>
                 )}
               </Section>
 
-              <Divider />
+              <SDivider />
               <Section title="Who tracked it">
                 {d.subscriptions.length === 0 && (
-                  <Text as="p" tone="subdued">
+                  <SParagraph color="subdued">
                     Not handed to any tracker yet.
-                  </Text>
+                  </SParagraph>
                 )}
                 {d.subscriptions.map((s, i) => (
-                  <BlockStack key={i} gap="050">
-                    <Text
-                      as="p"
-                      fontWeight={s.current ? "semibold" : "regular"}
-                    >
+                  <div key={i}>
+                    <SParagraph fontWeight={s.current ? "semibold" : "base"}>
                       {historyLine(s)}
-                    </Text>
-                    <Text as="p" tone="subdued" variant="bodySm">
+                    </SParagraph>
+                    <SParagraph color="subdued" fontSize="small">
                       {formatDate(s.activatedAt)}
                       {s.deactivatedAt
                         ? ` → ${formatDate(s.deactivatedAt)}`
                         : " → now"}
                       {s.reason ? ` · ${reasonSentence(s.reason)}` : ""}
-                    </Text>
-                  </BlockStack>
+                    </SParagraph>
+                  </div>
                 ))}
               </Section>
 
-              <Divider />
+              <SDivider />
               <Section title={`Emails to the customer (${d.emails.length})`}>
                 {d.emails.length === 0 && (
-                  <Text as="p" tone="subdued">
+                  <SParagraph color="subdued">
                     No tracking email sent for this parcel.
-                  </Text>
+                  </SParagraph>
                 )}
                 {d.emails.map((e, i) => {
                   const badge = emailStatusBadge(e.status);
                   return (
-                    <BlockStack key={i} gap="050">
-                      <InlineStack gap="200" blockAlign="center">
-                        <Text as="span">{templateLabel(e.template)}</Text>
-                        <Badge tone={badge.tone}>{badge.label}</Badge>
-                      </InlineStack>
-                      <Text as="p" tone="subdued" variant="bodySm">
+                    <div key={i}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <SText>{templateLabel(e.template)}</SText>
+                        <SBadge tone={badge.tone}>{badge.label}</SBadge>
+                      </div>
+                      <SParagraph color="subdued" fontSize="small">
                         {`${formatDate(e.createdAt)} · to ${e.to}`}
                         {e.error ? ` · ${e.error}` : ""}
-                      </Text>
-                    </BlockStack>
+                      </SParagraph>
+                    </div>
                   );
                 })}
               </Section>
 
               {d.siblings.length > 0 && (
                 <>
-                  <Divider />
+                  <SDivider />
                   <Section title="Other parcels in this order">
                     {d.siblings.map((s) => (
-                      <InlineStack key={s.id} gap="200" blockAlign="center">
-                        <Button
-                          variant="plain"
-                          onClick={() => onOpenParcel(s.id)}
-                        >
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <SLink onClick={() => onOpenParcel(s.id)}>
                           {s.trackingNumber}
-                        </Button>
-                        <Badge tone={viewTone(s.view)}>
+                        </SLink>
+                        <SBadge tone={viewTone(s.view)}>
                           {viewLabel(s.view)}
-                        </Badge>
-                      </InlineStack>
+                        </SBadge>
+                      </div>
                     ))}
                   </Section>
                 </>
               )}
-            </BlockStack>
+            </div>
           )}
-        </Box>
+        </div>
       </aside>
     </>
   );

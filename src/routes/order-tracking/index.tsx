@@ -1,20 +1,15 @@
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Button,
-  Card,
-  Icon,
-  InlineStack,
   Page,
   Pagination,
-  Popover,
+  SBadge,
+  SBanner,
+  SButton,
+  SPopover,
+  SSection,
+  SText,
   Select,
-  Text,
   TextField,
-} from "@shopify/polaris";
-import { FilterIcon, RefreshIcon, SearchIcon } from "@shopify/polaris-icons";
+} from "../../components/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, apiFetch } from "../../lib/api-client";
@@ -51,6 +46,24 @@ function shippedFrom(shipped: string): string | undefined {
   return d.toISOString();
 }
 
+/** Label over a big number, the inside of every count card. */
+function CountCardText({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | string;
+}) {
+  return (
+    <>
+      <SText color="subdued">{label}</SText>
+      <div className="font-display text-xl font-bold text-brand-ink">
+        {value}
+      </div>
+    </>
+  );
+}
+
 /**
  * Order Tracking (beta): every parcel the tracking engine follows for the partner stores in the
  * secret beta. Built for people who are not developers too, so codes are shown in words (see
@@ -73,7 +86,6 @@ export default function OrderTracking() {
 
   const [search, setSearch] = useState(q);
   const [carrierDraft, setCarrierDraft] = useState(carrier);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [stores, setStores] = useState<TrackingStore[]>([]);
   const [summary, setSummary] = useState<TrackingSummary | null>(null);
@@ -247,211 +259,189 @@ export default function OrderTracking() {
 
   return (
     <>
-      {/* No TopBarContent: the top bar already titles sidebar pages with their nav name. */}
       <Page fullWidth>
-        <BlockStack gap="400">
-          <InlineStack align="space-between" blockAlign="end" gap="300">
-            <InlineStack gap="300" blockAlign="end">
-              <Box minWidth="20rem">
-                <Select
-                  label="Store"
-                  options={storeOptions}
-                  value={storeId}
-                  onChange={(v) => update({ store: v || null, parcel: null })}
-                />
-              </Box>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-80 max-w-full">
+              {/* key: s-select keeps showing the old text when its selected option is relabelled,
+                    so it is remounted once the stores (and their count) arrive. */}
+              <Select
+                key={stores.length}
+                label="Store"
+                options={storeOptions}
+                value={storeId}
+                onValueChange={(v) =>
+                  update({ store: v || null, parcel: null })
+                }
+              />
+            </div>
+            <div className="w-60 max-w-full">
               <Select
                 label="Shipped"
                 options={SHIPPED_OPTIONS}
                 value={shipped}
-                onChange={(v) =>
+                onValueChange={(v) =>
                   update({ shipped: v === DEFAULT_SHIPPED ? null : v })
                 }
               />
-              <Button
-                icon={RefreshIcon}
-                loading={loading}
-                onClick={() => setRevision((n) => n + 1)}
-              >
-                Refresh
-              </Button>
-              <Text as="span" tone="subdued" variant="bodySm">
-                {loadedAt ? `Updated ${timeAgo(loadedAt)}` : ""}
-              </Text>
-            </InlineStack>
-            <InlineStack gap="200" blockAlign="center">
-              {summary?.providers.map((p) => (
-                <Badge
-                  key={p.provider}
-                  tone={
-                    !p.configured || !p.enabled
-                      ? undefined
-                      : healthTone(p.health)
-                  }
-                >
-                  {`${providerLabel(p.provider)}: ${
-                    !p.configured
-                      ? "Not set up"
-                      : !p.enabled
-                        ? "Turned off"
-                        : healthLabel(p.health)
-                  }`}
-                </Badge>
-              ))}
-            </InlineStack>
-          </InlineStack>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-            {cards.map((c) => {
-              const active = view === c.key;
-              return (
-                <button
-                  key={c.key ?? "all"}
-                  type="button"
-                  title={c.hint}
-                  onClick={() => update({ view: c.key, parcel: null })}
-                  className={`rounded-xl border bg-white p-3 text-left shadow-sm transition hover:border-gray-400 ${
-                    active
-                      ? "border-gray-900 ring-1 ring-gray-900"
-                      : "border-gray-200"
-                  }`}
-                >
-                  <Text as="p" tone="subdued" variant="bodySm">
-                    {c.label}
-                  </Text>
-                  <Text as="p" variant="headingLg">
-                    {c.count ?? "–"}
-                  </Text>
-                </button>
-              );
-            })}
-            <div
-              className="rounded-xl border border-dashed border-gray-200 bg-white p-3"
-              title="Tracking emails sent to customers in this period"
+            </div>
+            <SButton
+              icon="refresh"
+              loading={loading}
+              onClick={() => setRevision((n) => n + 1)}
             >
-              <Text as="p" tone="subdued" variant="bodySm">
-                Emails sent
-              </Text>
-              <Text as="p" variant="headingLg">
-                {summary?.emailsSent ?? "–"}
-              </Text>
+              Refresh
+            </SButton>
+            <SText color="subdued">
+              {loadedAt ? `Updated ${timeAgo(loadedAt)}` : ""}
+            </SText>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {summary?.providers.map((p) => (
+              <SBadge
+                key={p.provider}
+                tone={
+                  !p.configured || !p.enabled ? undefined : healthTone(p.health)
+                }
+              >
+                {`${providerLabel(p.provider)}: ${
+                  !p.configured
+                    ? "Not set up"
+                    : !p.enabled
+                      ? "Turned off"
+                      : healthLabel(p.health)
+                }`}
+              </SBadge>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+          {cards.map((c) => {
+            const active = view === c.key;
+            return (
+              <button
+                key={c.key ?? "all"}
+                type="button"
+                title={c.hint}
+                onClick={() => update({ view: c.key, parcel: null })}
+                className={`rounded-pui-section bg-pui-surface p-3 text-left transition-shadow focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pui-focus ${
+                  active
+                    ? "ring-2 ring-pui-inverse"
+                    : "shadow-pui-section hover:ring-1 hover:ring-pui-border-control"
+                }`}
+              >
+                <CountCardText label={c.label} value={c.count ?? "–"} />
+              </button>
+            );
+          })}
+          <div
+            className="rounded-pui-section border border-dashed border-pui-border bg-pui-surface p-3"
+            title="Tracking emails sent to customers in this period"
+          >
+            <CountCardText
+              label="Emails sent"
+              value={summary?.emailsSent ?? "–"}
+            />
+          </div>
+        </div>
+
+        {error && (
+          <SBanner tone="critical" heading="Couldn’t load the parcels">
+            {error}
+          </SBanner>
+        )}
+
+        <SSection padding="none">
+          <div className="flex flex-wrap items-center gap-2 p-3">
+            <div className="min-w-56 flex-1">
+              <TextField
+                label="Search"
+                labelHidden
+                type="search"
+                placeholder="Order number, tracking number, customer name or email"
+                value={search}
+                onValueChange={setSearch}
+                autoComplete="off"
+              />
+            </div>
+            <SButton icon="filter" commandFor="order-tracking-filters">
+              {activeFilters.length
+                ? `Filters (${activeFilters.length})`
+                : "Filters"}
+            </SButton>
+            <SPopover id="order-tracking-filters">
+              {/* Fixed width: the popover sizes to its content, and a field has no width of
+                    its own. */}
+              <div className="flex w-64 flex-col items-stretch gap-3 p-4">
+                <Select
+                  label="Tracked by"
+                  options={[
+                    { label: "Anyone", value: "" },
+                    ...PROVIDER_OPTIONS,
+                  ]}
+                  value={provider}
+                  onValueChange={(v) => update({ provider: v || null })}
+                />
+                <TextField
+                  label="Carrier"
+                  placeholder="e.g. ups, usps, dhl"
+                  value={carrierDraft}
+                  onValueChange={setCarrierDraft}
+                  autoComplete="off"
+                />
+                {activeFilters.length > 0 && (
+                  <div>
+                    <SButton
+                      variant="tertiary"
+                      onClick={() => {
+                        setCarrierDraft("");
+                        update({ provider: null, carrier: null });
+                      }}
+                    >
+                      Clear filters
+                    </SButton>
+                  </div>
+                )}
+              </div>
+            </SPopover>
+            <div className="w-64 max-w-full">
+              <Select
+                label="Sort"
+                labelHidden
+                options={SORT_OPTIONS}
+                value={sort}
+                onValueChange={(v) =>
+                  update({ sort: v === DEFAULT_SORT ? null : v })
+                }
+              />
             </div>
           </div>
-
-          {error && (
-            <Banner tone="critical" title="Couldn’t load the parcels">
-              <p>{error}</p>
-            </Banner>
-          )}
-
-          <Card padding="0">
-            <Box padding="300">
-              <InlineStack gap="200" blockAlign="center" wrap={false}>
-                <div className="flex-1">
-                  <TextField
-                    label="Search"
-                    labelHidden
-                    type="search"
-                    prefix={<Icon source={SearchIcon} tone="subdued" />}
-                    placeholder="Order number, tracking number, customer name or email"
-                    value={search}
-                    onChange={setSearch}
-                    autoComplete="off"
-                    clearButton
-                    onClearButtonClick={() => {
-                      setSearch("");
-                      update({ q: null });
-                    }}
-                  />
-                </div>
-                <Popover
-                  active={filtersOpen}
-                  onClose={() => setFiltersOpen(false)}
-                  preferredAlignment="right"
-                  activator={
-                    <Button
-                      icon={FilterIcon}
-                      disclosure
-                      pressed={filtersOpen}
-                      onClick={() => setFiltersOpen((o) => !o)}
-                    >
-                      {activeFilters.length
-                        ? `Filters (${activeFilters.length})`
-                        : "Filters"}
-                    </Button>
-                  }
-                >
-                  <Box padding="400" minWidth="16rem">
-                    <BlockStack gap="300">
-                      <Select
-                        label="Tracked by"
-                        options={[
-                          { label: "Anyone", value: "" },
-                          ...PROVIDER_OPTIONS,
-                        ]}
-                        value={provider}
-                        onChange={(v) => update({ provider: v || null })}
-                      />
-                      <TextField
-                        label="Carrier"
-                        placeholder="e.g. ups, usps, dhl"
-                        value={carrierDraft}
-                        onChange={setCarrierDraft}
-                        autoComplete="off"
-                      />
-                      {activeFilters.length > 0 && (
-                        <Button
-                          variant="plain"
-                          onClick={() => {
-                            setCarrierDraft("");
-                            update({ provider: null, carrier: null });
-                          }}
-                        >
-                          Clear filters
-                        </Button>
-                      )}
-                    </BlockStack>
-                  </Box>
-                </Popover>
-                <Box minWidth="16rem">
-                  <Select
-                    label="Sort"
-                    labelHidden
-                    options={SORT_OPTIONS}
-                    value={sort}
-                    onChange={(v) =>
-                      update({ sort: v === DEFAULT_SORT ? null : v })
-                    }
-                  />
-                </Box>
-              </InlineStack>
-            </Box>
-            <ParcelsTable
-              rows={rows}
-              loading={loading}
-              showStore={!storeId}
-              selectedId={openParcel}
-              onOpen={(id) => openRow(id)}
+          <ParcelsTable
+            rows={rows}
+            loading={loading}
+            showStore={!storeId}
+            selectedId={openParcel}
+            onOpen={(id) => openRow(id)}
+          />
+          <div className="flex flex-wrap items-center justify-between pl-4">
+            <SText color="subdued">
+              {total
+                ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} parcels`
+                : ""}
+            </SText>
+            <Pagination
+              page={page}
+              totalPages={pageCount}
+              hasPrevious={page > 1}
+              hasNext={page < pageCount}
+              onPrevious={() =>
+                update({ page: page > 2 ? String(page - 1) : null }, true)
+              }
+              onNext={() => update({ page: String(page + 1) }, true)}
             />
-            <Box padding="300">
-              <InlineStack align="space-between" blockAlign="center">
-                <Text as="span" tone="subdued" variant="bodySm">
-                  {total
-                    ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} parcels`
-                    : ""}
-                </Text>
-                <Pagination
-                  hasPrevious={page > 1}
-                  hasNext={page < pageCount}
-                  onPrevious={() =>
-                    update({ page: page > 2 ? String(page - 1) : null }, true)
-                  }
-                  onNext={() => update({ page: String(page + 1) }, true)}
-                />
-              </InlineStack>
-            </Box>
-          </Card>
-        </BlockStack>
+          </div>
+        </SSection>
       </Page>
 
       {openParcel && (

@@ -1,4 +1,4 @@
-import type { BadgeProps } from "@shopify/polaris";
+import type { PolarisElementProps } from "../../components/ui";
 import type { ProviderName, TrackerView } from "./type";
 
 /**
@@ -7,7 +7,7 @@ import type { ProviderName, TrackerView } from "./type";
  * enough to report and never hidden.
  */
 
-type Tone = BadgeProps["tone"];
+type Tone = PolarisElementProps<"s-badge">["tone"];
 
 /** Status tabs and summary cards, in display order. */
 export const VIEWS: {
@@ -20,7 +20,7 @@ export const VIEWS: {
   {
     view: "OUT_FOR_DELIVERY",
     label: "Out for delivery",
-    tone: "attention",
+    tone: "caution",
     hint: "Arriving today, or waiting at a pickup point",
   },
   {
