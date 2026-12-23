@@ -24,6 +24,22 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true },
       ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@shopify/polaris",
+                "@shopify/polaris/*",
+                "@shopify/polaris-icons",
+                "@shopify/polaris-viz",
+              ],
+              message: "Use the Polaris web components in src/components/ui.",
+            },
+          ],
+        },
+      ],
     },
   },
   prettier,
