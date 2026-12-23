@@ -1,14 +1,7 @@
-import { useMemo, useState } from "react";
-import type { INavItem, TopBarSlots } from "./type";
+import { useEffect, useState } from "react";
+import type { TopBarSlots } from "./type";
 import { Navigate, Outlet, useLocation } from "react-router";
-import {
-  DeliveryIcon,
-  HomeIcon,
-  LightbulbIcon,
-  OrderIcon,
-  PackageIcon,
-  StarIcon,
-} from "@shopify/polaris-icons";
+import { findNavItem } from "./nav-items";
 import Sidebar from "./sidebar";
 import TopBar from "./topbar";
 import useAuth from "../../hooks/use-auth";
@@ -19,45 +12,17 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [heading, setHeading] = useState<TopBarSlots["heading"]>(null);
   const [actions, setActions] = useState<TopBarSlots["actions"]>(null);
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const navItem = findNavItem(pathname);
 
-  const navItems: INavItem[] = useMemo(() => {
-    return [
-      { name: "Dashboard", url: "/", icon: HomeIcon },
-      { name: "Subscribers", url: "/subscribers", icon: PackageIcon },
-      { name: "Orders", url: "/orders", icon: OrderIcon },
-      {
-        name: "Order Tracking (beta)",
-        url: "/order-tracking",
-        icon: DeliveryIcon,
-      },
-      { name: "Integrations", url: "/integrations", icon: OrderIcon },
-      {
-        name: "Activity Log",
-        url: "/activity-logs",
-        icon: OrderIcon,
-      },
-      {
-        name: "Review Stats",
-        url: "/review",
-        icon: StarIcon,
-      },
-      {
-        name: "Feature Requests",
-        url: "/feature-requests",
-        icon: LightbulbIcon,
-      },
-    ].map((item) => {
-      const isClaimsRoute = /^\/subscribers\/[^/]+$/.test(location.pathname);
-      return {
-        ...item,
-        active:
-          item.url === location.pathname ||
-          (item.name === "Subscribers" && isClaimsRoute),
-      };
-    });
-  }, [location.pathname]);
-  const activeNavItem = navItems.find((item) => item.active);
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sidebarOpen]);
 
   // Redirect only after every hook has run, so hook order is stable across renders.
   if (!isLoggedIn) {
@@ -65,32 +30,33 @@ const Layout = () => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="brand-frame flex h-screen">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black bg-opacity-50 transition-opacity md:hidden"
+          className="fixed inset-0 z-20 bg-black/50 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}
         setIsOpen={setSidebarOpen}
-        navItems={navItems}
+        activeUrl={navItem.url}
       />
 
-      {/* Main content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      {/* Main content: a rounded panel lying on the frame. */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-brand-canvas md:my-2 md:rounded-l-2xl">
         <TopBar
           onMenuButtonClick={() => setSidebarOpen(true)}
-          open={sidebarOpen}
-          activeNavItem={activeNavItem}
+          // Sidebar pages are titled here; deeper pages send their own title (see Page).
+          navItem={navItem.url === pathname ? navItem : undefined}
           headingRef={setHeading}
           actionsRef={setActions}
         />
-        <main className="flex-1 overflow-y-auto">
+        {/* `relative` keeps the absolutely positioned hidden labels inside s-* components in this
+            scroll area; without it they give the whole page a second scrollbar. */}
+        <main className="relative flex-1 overflow-y-auto">
           <Outlet context={{ heading, actions } satisfies TopBarSlots} />
         </main>
       </div>

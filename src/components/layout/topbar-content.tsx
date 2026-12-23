@@ -1,24 +1,68 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOutletContext } from "react-router";
+// Not "../ui": that index exports Page, which imports this file.
+import { SIcon } from "../ui/primitives";
 import type { TopBarSlots } from "./type";
 
-export function TopBarTitle({
-  children,
-  as: Tag = "h1",
+export interface BackLink {
+  label: string;
+  /** An in-app hash link (`#/orders`). */
+  href: string;
+  /** Replaces the navigation when going back needs code (keeping list filters). */
+  onClick?: () => void;
+}
+
+/** "← Parent / Title [badge]". */
+export function TopBarHeading({
+  title,
+  badge,
+  back,
 }: {
-  children: string;
-  as?: "h1" | "span";
+  title: string;
+  badge?: ReactNode;
+  back?: BackLink;
 }) {
   return (
-    <Tag className="min-w-0" title={children}>
-      <span className="block truncate text-xl font-semibold text-gray-800">
-        {children}
-      </span>
-    </Tag>
+    <div className="flex min-w-0 items-center gap-2">
+      {back && (
+        <>
+          <a
+            href={back.href}
+            onClick={
+              back.onClick
+                ? (event) => {
+                    event.preventDefault();
+                    back.onClick();
+                  }
+                : undefined
+            }
+            aria-label={`Back to ${back.label}`}
+            className="-ml-1.5 flex h-8 shrink-0 items-center gap-1 rounded-lg pr-2 pl-1.5 text-sm font-medium text-pui-text-subdued hover:bg-brand-canvas hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            <SIcon type="arrow-left" />
+            <span className="hidden sm:inline">{back.label}</span>
+          </a>
+          <span
+            className="hidden text-pui-text-disabled sm:inline"
+            aria-hidden="true"
+          >
+            /
+          </span>
+        </>
+      )}
+      <h1
+        className="min-w-0 truncate font-display text-lg leading-7 font-bold tracking-tight text-brand-ink"
+        title={title}
+      >
+        {title}
+      </h1>
+      {badge && <span className="shrink-0">{badge}</span>}
+    </div>
   );
 }
 
+/** Puts a page's heading and buttons into the top bar. Pages use it through `Page`. */
 export default function TopBarContent({
   heading,
   actions,

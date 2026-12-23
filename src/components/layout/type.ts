@@ -1,15 +1,17 @@
+import type { IconType } from "../ui";
+
 export interface INavItem {
   name: string;
   url: string;
-  icon: React.FunctionComponent<React.SVGProps<SVGSVGElement>>;
-  hasDropdown?: boolean;
-  active?: boolean;
+  icon: IconType;
+  /** Small pill after the name, e.g. "Beta". */
+  badge?: string;
 }
 
-export interface SidebarProps {
-  isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
-  navItems: INavItem[];
+export interface INavGroup {
+  /** Omitted for the first group, which needs no heading. */
+  label?: string;
+  items: INavItem[];
 }
 
 export interface TopBarSlots {
