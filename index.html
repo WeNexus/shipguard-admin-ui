@@ -8,6 +8,9 @@
       href="https://shipguard.nyc3.cdn.digitaloceanspaces.com/ShipGuard-Widget-Assets/app-logo/Inhouse-Shipping-Protection.png"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Polaris web components (s-*). Blocking on purpose: the elements must be defined before
+         React renders and calls methods such as showOverlay() on them. -->
+    <script src="https://cdn.shopify.com/shopifycloud/polaris-2.js"></script>
     <title>ShipGuard Admin</title>
   </head>
   <body>
