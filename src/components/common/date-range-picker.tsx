@@ -1,28 +1,19 @@
-import { ArrowRightIcon, CalendarIcon } from "@shopify/polaris-icons";
+import { useEffect, useId, useState } from "react";
 import {
-  BlockStack,
-  Box,
-  Button,
   DatePicker,
-  Divider,
-  Icon,
-  InlineGrid,
-  InlineStack,
-  OptionList,
-  Popover,
-  Scrollable,
+  SButton,
+  SDivider,
+  SIcon,
+  SPopover,
   Select,
   TextField,
-  useBreakpoints,
-} from "@shopify/polaris";
-import { useEffect, useRef, useState } from "react";
+} from "../ui";
 const DateRangePicker = ({
   setActiveDates = () => {},
 }: {
   setActiveDates?: Function;
 }) => {
-  const { mdDown, mdUp } = useBreakpoints();
-  const shouldShowMultiMonth = mdUp;
+  const popoverId = `dates-${useId().replace(/:/g, "")}`;
   const today = new Date(new Date().setHours(0, 0, 0, 0));
   const yesterday = new Date(
     new Date(new Date().setDate(today.getDate() - 1)).setHours(0, 0, 0, 0),
@@ -99,7 +90,6 @@ const DateRangePicker = ({
     },
   ];
 
-  const [popoverActive, setPopoverActive] = useState(false);
   const [activeDateRange, setActiveDateRange] = useState(ranges[0]);
   const [inputValues, setInputValues] = useState<{
     until?: string;
@@ -110,7 +100,6 @@ const DateRangePicker = ({
     month: activeDateRange.period.since.getMonth(),
     year: activeDateRange.period.since.getFullYear(),
   });
-  const datePickerRef = useRef(null);
   const VALID_YYYY_MM_DD_DATE_REGEX = /^\d{4}-\d{1,2}-\d{1,2}/;
   function isDate(date: any) {
     return !isNaN(new Date(date).getDate());
@@ -139,24 +128,6 @@ const DateRangePicker = ({
   }
   function formatDate(date: any) {
     return formatDateToYearMonthDayDateString(date);
-  }
-  function nodeContainsDescendant(rootNode: any, descendant: any) {
-    if (rootNode === descendant) {
-      return true;
-    }
-    let parent = descendant.parentNode;
-    while (parent != null) {
-      if (parent === rootNode) {
-        return true;
-      }
-      parent = parent.parentNode;
-    }
-    return false;
-  }
-  function isNodeWithinPopover(node: any) {
-    return datePickerRef?.current
-      ? nodeContainsDescendant(datePickerRef.current, node)
-      : false;
   }
   function handleStartInputValueChange(value: any) {
     setInputValues((prevState) => {
@@ -192,21 +163,17 @@ const DateRangePicker = ({
       });
     }
   }
-  function handleInputBlur(e: any) {
-    const relatedTarget = e.relatedTarget;
-    const isRelatedTargetWithinPopover =
-      relatedTarget != null && isNodeWithinPopover(relatedTarget);
-    // If focus moves from the TextField to the Popover
-    // we don't want to close the popover
-    if (isRelatedTargetWithinPopover) {
-      return;
-    }
-    setPopoverActive(false);
+  function handleViewChange(view: string) {
+    const [year, month] = view.split("-");
+    setDate({ month: Number(month) - 1, year: Number(year) });
   }
-  function handleMonthChange(month: any, year: any) {
-    setDate({ month, year });
-  }
-  function handleCalendarChange({ start, end }: any) {
+  function handleCalendarChange(value: string) {
+    const [since, until] = value.split("--");
+    // Only the first day is picked so far.
+    if (!since || !until) return;
+    // Parsed as local dates: `new Date("YYYY-MM-DD")` is UTC and can land on the day before.
+    const start = parseYearMonthDayDateString(since);
+    const end = parseYearMonthDayDateString(until);
     const newDateRange = ranges.find((range) => {
       return (
         range.period.since.valueOf() === start.valueOf() &&
@@ -221,13 +188,6 @@ const DateRangePicker = ({
       },
     };
     setActiveDateRange(newDateRange);
-  }
-  function apply() {
-    setPopoverActive(false);
-    setActiveDates(activeDateRange);
-  }
-  function cancel() {
-    setPopoverActive(false);
   }
   useEffect(() => {
     if (activeDateRange) {
@@ -264,130 +224,97 @@ const DateRangePicker = ({
         activeDateRange.period.until.toDateString()
       : activeDateRange.title;
   return (
-    <Popover
-      active={popoverActive}
-      autofocusTarget="none"
-      preferredAlignment="left"
-      preferredPosition="below"
-      fluidContent
-      sectioned={false}
-      fullHeight
-      activator={
-        <Button
-          size="medium"
-          icon={CalendarIcon}
-          onClick={() => setPopoverActive(!popoverActive)}
-        >
-          {buttonValue}
-        </Button>
-      }
-      onClose={() => setPopoverActive(false)}
-    >
-      <div className="p-4">
-        <Popover.Pane fixed>
-          <InlineGrid
-            columns={{
-              xs: "1fr",
-              sm: "max-content max-content",
-              md: "max-content max-content",
-            }}
+    <>
+      <SButton icon="calendar" commandFor={popoverId}>
+        {buttonValue}
+      </SButton>
+      <SPopover id={popoverId}>
+        {/* s-popover grows to fit its content, and the calendar fills whatever it gets. */}
+        <div className="flex w-80 max-w-[calc(100vw-2rem)] flex-col md:w-[720px] md:flex-row">
+          <div className="p-4 pb-0 md:hidden">
+            <Select
+              label="Date range"
+              labelHidden
+              onValueChange={(value) =>
+                setActiveDateRange(ranges.find(({ alias }) => alias === value))
+              }
+              value={activeDateRange.alias}
+              options={ranges.map(({ alias, title }) => ({
+                label: title,
+                value: alias,
+              }))}
+            />
+          </div>
+          <div
+            role="group"
+            aria-label="Date range"
+            className="hidden w-40 shrink-0 flex-col gap-0.5 border-r border-pui-border-subdued p-1 md:flex"
           >
-            <Box
-              maxWidth={mdDown ? "516px" : "150px"}
-              width={mdDown ? "100%" : "150px"}
-              padding={{ xs: "500", md: "0" }}
-              paddingBlockEnd={{ xs: "100", md: "0" }}
-              borderInlineEndWidth={mdDown ? "0" : "025"}
-              borderColor="border-disabled"
-            >
-              {mdDown ? (
-                <Select
-                  label="dateRangeLabel"
-                  labelHidden
-                  onChange={(value) => {
-                    const result = ranges.find(
-                      ({ title, alias }) => title === value || alias === value,
-                    );
-                    result && setActiveDateRange(result);
-                  }}
-                  value={activeDateRange?.title || activeDateRange?.alias || ""}
-                  options={ranges.map(({ alias, title }) => title || alias)}
-                />
-              ) : (
-                <Scrollable style={{ height: "334px", borderRight: "#e1e1e1" }}>
-                  <OptionList
-                    options={ranges.map((range) => ({
-                      value: range.alias,
-                      label: range.title,
-                    }))}
-                    selected={[activeDateRange.alias]}
-                    onChange={(value) => {
-                      setActiveDateRange(
-                        ranges.find((range) => range.alias === value[0])!,
-                      );
-                    }}
-                  />
-                </Scrollable>
-              )}
-            </Box>
-            <Box padding={{ xs: "500" }} maxWidth={mdDown ? "320px" : "526px"}>
-              <BlockStack gap="400">
-                <InlineStack gap="200">
-                  <div className="flex gap-2 items-center">
-                    <TextField
-                      role="combobox"
-                      label={"Since"}
-                      labelHidden
-                      prefix={<Icon source={CalendarIcon} />}
-                      value={inputValues?.since}
-                      onChange={handleStartInputValueChange}
-                      onBlur={handleInputBlur}
-                      autoComplete="off"
-                    />
-                    <Icon source={ArrowRightIcon} />
-                    <TextField
-                      role="combobox"
-                      label={"Until"}
-                      labelHidden
-                      prefix={<Icon source={CalendarIcon} />}
-                      value={inputValues.until}
-                      onChange={handleEndInputValueChange}
-                      onBlur={handleInputBlur}
-                      autoComplete="off"
-                    />
-                  </div>
-                </InlineStack>
-                <div>
-                  <DatePicker
-                    month={month}
-                    year={year}
-                    selected={{
-                      start: activeDateRange.period.since,
-                      end: activeDateRange.period.until,
-                    }}
-                    onMonthChange={handleMonthChange}
-                    onChange={handleCalendarChange}
-                    multiMonth={shouldShowMultiMonth}
-                    allowRange
-                  />
-                </div>
-              </BlockStack>
-            </Box>
-          </InlineGrid>
-        </Popover.Pane>
-        <Divider />
-        <Popover.Pane fixed>
-          <Popover.Section>
-            <InlineStack align="space-between" gap={"200"}>
-              <Button onClick={cancel}>Cancel</Button>
-              <Button onClick={apply} variant="primary">
-                Apply
-              </Button>
-            </InlineStack>
-          </Popover.Section>
-        </Popover.Pane>
-      </div>
-    </Popover>
+            {ranges.map((range) => {
+              const isSelected = range.alias === activeDateRange.alias;
+              return (
+                <button
+                  key={range.alias}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveDateRange(range)}
+                  className="flex items-center justify-between rounded-pui-control px-2 py-1 text-left font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text hover:bg-pui-hover focus-visible:outline-2 focus-visible:outline-pui-focus"
+                >
+                  {range.title}
+                  {isSelected && <SIcon type="check" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-4 p-4">
+            <div className="flex items-center gap-2">
+              <TextField
+                label="Since"
+                labelHidden
+                icon="calendar"
+                value={inputValues.since ?? ""}
+                onValueChange={handleStartInputValueChange}
+                autoComplete="off"
+              />
+              <SIcon type="arrow-right" />
+              <TextField
+                label="Until"
+                labelHidden
+                icon="calendar"
+                value={inputValues.until ?? ""}
+                onValueChange={handleEndInputValueChange}
+                autoComplete="off"
+              />
+            </div>
+            <DatePicker
+              type="range"
+              view={`${year}-${String(month + 1).padStart(2, "0")}`}
+              value={`${formatDate(activeDateRange.period.since)}--${formatDate(activeDateRange.period.until)}`}
+              onViewChange={(event) =>
+                handleViewChange(event.currentTarget.view)
+              }
+              onChange={(event) =>
+                handleCalendarChange(event.currentTarget.value)
+              }
+            />
+          </div>
+        </div>
+        <SDivider />
+        <div className="flex justify-between p-4">
+          <SButton commandFor={popoverId} command="--hide">
+            Cancel
+          </SButton>
+          <SButton
+            variant="primary"
+            commandFor={popoverId}
+            command="--hide"
+            onClick={() => setActiveDates(activeDateRange)}
+          >
+            Apply
+          </SButton>
+        </div>
+      </SPopover>
+    </>
   );
 };
 

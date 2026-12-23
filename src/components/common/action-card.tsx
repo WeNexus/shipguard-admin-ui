@@ -1,8 +1,15 @@
-import { Badge, BlockStack, Button, Card, Icon, Text } from "@shopify/polaris";
-import type { IconSource } from "@shopify/polaris";
+import {
+  SBadge,
+  SButton,
+  SHeading,
+  SIcon,
+  SParagraph,
+  SSection,
+  type IconType,
+} from "../ui";
 
 interface ActionCardProps {
-  icon: IconSource;
+  icon: IconType;
   /** Optional bold line above the hint; the hub cards omit it. */
   title?: string;
   /** Short warning beside the title, e.g. "Only for dev". */
@@ -14,32 +21,35 @@ interface ActionCardProps {
 }
 
 /** Icon · explanation · button. The entry-point card for admin tools with no sidebar entry. */
-export default function ActionCard({ icon, title, badge, hint, label, onClick }: ActionCardProps) {
+export default function ActionCard({
+  icon,
+  title,
+  badge,
+  hint,
+  label,
+  onClick,
+}: ActionCardProps) {
   return (
-    <Card>
+    <SSection>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100">
-            <Icon source={icon} tone="base" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pui-control bg-brand-tint">
+            <SIcon type={icon} />
           </span>
-          <BlockStack gap="050">
+          <div className="min-w-0">
             {title && (
               <div className="flex flex-wrap items-center gap-2">
-                <Text as="h3" variant="headingSm">
-                  {title}
-                </Text>
-                {badge && <Badge tone="warning">{badge}</Badge>}
+                <SHeading>{title}</SHeading>
+                {badge && <SBadge tone="warning">{badge}</SBadge>}
               </div>
             )}
-            <Text as="p" tone="subdued">
-              {hint}
-            </Text>
-          </BlockStack>
+            <SParagraph color="subdued">{hint}</SParagraph>
+          </div>
         </div>
-        <Button variant="primary" onClick={onClick}>
+        <SButton variant="primary" onClick={onClick}>
           {label}
-        </Button>
+        </SButton>
       </div>
-    </Card>
+    </SSection>
   );
 }
