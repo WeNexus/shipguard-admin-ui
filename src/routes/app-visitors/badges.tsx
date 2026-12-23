@@ -1,5 +1,5 @@
-import { Badge, Text } from "@shopify/polaris";
 import type { ReactNode } from "react";
+import { SBadge, SText } from "../../components/ui";
 import {
   formatDateTime,
   formatRelative,
@@ -11,9 +11,9 @@ import type { RoleCounts, RoleFlags, VisitorRole } from "./type";
 
 export function RoleBadge({ flags }: { flags: RoleFlags }) {
   return (
-    <Text as="span" variant="bodySm" tone="subdued">
+    <SText fontSize="small" color="subdued">
       {ROLE_LABEL[roleOf(flags)]}
-    </Text>
+    </SText>
   );
 }
 
@@ -29,12 +29,12 @@ export function RoleSummary({ roles }: { roles: RoleCounts }) {
 
 /** Marks our own people, so they stay listed but never pass for a merchant. */
 export function TeamBadge({ email }: { email: string | null }) {
-  return isTeam(email) ? <Badge tone="info">Our team</Badge> : null;
+  return isTeam(email) ? <SBadge tone="info">Our team</SBadge> : null;
 }
 
 export function StatusBadge({ status }: { status: string }) {
   if (status === "UNINSTALLED")
-    return <Badge tone="critical">Uninstalled</Badge>;
+    return <SBadge tone="critical">Uninstalled</SBadge>;
   return (
     <span
       className={

@@ -66,7 +66,7 @@ export function DetailsRow({
           event.shiftKey ||
           event.altKey ||
           !(target instanceof Element) ||
-          target.closest("a, button")
+          target.closest("a, button, s-button, s-link")
         )
           return;
 

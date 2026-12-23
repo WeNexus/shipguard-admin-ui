@@ -1,20 +1,25 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Button,
-  Card,
-  DataTable,
-  InlineStack,
-  SkeletonBodyText,
-  Tabs,
-  Text,
-} from "@shopify/polaris";
-import { ArrowLeftIcon } from "@shopify/polaris-icons";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
+import {
+  Pagination as TablePagination,
+  SBadge,
+  SBanner,
+  SBox,
+  SButton,
+  SParagraph,
+  SSection,
+  SStack,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  SkeletonText,
+  Tabs,
+} from "../../components/ui";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import { RoleBadge, TeamBadge } from "./badges";
 import {
@@ -53,10 +58,7 @@ const HISTORY_VIEWS: { id: string; content: string; types?: ActivityType[] }[] =
     { id: "pages", content: "Page views", types: ["PAGE_VIEW"] },
     { id: "clicks", content: "Clicks", types: ["CLICK"] },
   ];
-const HISTORY_TABS = HISTORY_VIEWS.map(({ id, content }) => ({
-  id: `history-${id}`,
-  content,
-}));
+const HISTORY_TABS = HISTORY_VIEWS.map(({ content }) => ({ content }));
 
 const TYPE_BADGE: Record<
   ActivityType,
@@ -81,9 +83,9 @@ function ChangeDiff({ activity }: { activity: ActivityRow }) {
   if (activity.before === null) {
     return (
       <div className="visitor-event-diff">
-        <Text as="p" variant="bodySm" tone="subdued">
+        <SParagraph fontSize="small" color="subdued">
           First recorded save. Payload sent
-        </Text>
+        </SParagraph>
         <pre className="whitespace-pre-wrap">
           {JSON.stringify(activity.payload, null, 2)}
         </pre>
@@ -95,9 +97,9 @@ function ChangeDiff({ activity }: { activity: ActivityRow }) {
   return (
     <div className="visitor-event-diff">
       {changes.length === 0 ? (
-        <Text as="p" variant="bodySm" tone="subdued">
+        <SParagraph fontSize="small" color="subdued">
           No field changes detected since the previous recorded save.
-        </Text>
+        </SParagraph>
       ) : (
         <ul>
           {changes.map((change) => (
@@ -128,30 +130,32 @@ function EventLine({
       ref={continuationRef}
       tabIndex={continuationRef ? -1 : undefined}
     >
-      <BlockStack gap="100">
-        <InlineStack gap="200" blockAlign="center">
-          <Badge tone={badge.tone}>{badge.label}</Badge>
-          <Text as="span" variant="bodySm" tone="subdued">
+      <SStack gap="small-300">
+        <SStack direction="inline" gap="small-200" alignItems="center">
+          <SBadge tone={badge.tone ?? "auto"}>{badge.label}</SBadge>
+          <SText fontSize="small" color="subdued">
             <time dateTime={activity.occurredAt}>
               {time(activity.occurredAt)}
             </time>
-          </Text>
-        </InlineStack>
-        <Text as="p" breakWord fontWeight="medium">
-          {activity.label}
-          {activity.status && activity.type !== "CHANGE"
-            ? ` (${activity.status})`
-            : ""}
-        </Text>
+          </SText>
+        </SStack>
+        <SParagraph>
+          <SText fontWeight="medium">
+            {activity.label}
+            {activity.status && activity.type !== "CHANGE"
+              ? ` (${activity.status})`
+              : ""}
+          </SText>
+        </SParagraph>
         {activity.route &&
           activity.type !== "PAGE_VIEW" &&
           activity.route !== activity.label && (
-            <Text as="p" variant="bodySm" tone="subdued" breakWord>
+            <SParagraph fontSize="small" color="subdued">
               {activity.route}
-            </Text>
+            </SParagraph>
           )}
         {activity.type === "CHANGE" && <ChangeDiff activity={activity} />}
-      </BlockStack>
+      </SStack>
     </li>
   );
 }
@@ -220,10 +224,10 @@ function VisitActivities({
   const pagination = loaded?.pagination;
   const loading = settled?.page !== page || settled.retry !== retry;
   const error = loading ? undefined : settled.error;
-  if (!pagination && loading) return <SkeletonBodyText lines={3} />;
+  if (!pagination && loading) return <SkeletonText lines={3} />;
 
   return (
-    <BlockStack gap="300">
+    <SStack gap="small">
       {events.length > 0 && (
         <ul className="visitor-event-list">
           {events.map((event) => (
@@ -238,38 +242,38 @@ function VisitActivities({
         </ul>
       )}
       {pagination && !events.length && (
-        <Text as="p" tone="subdued">
+        <SParagraph color="subdued">
           {types
             ? "No events in this visit match this filter."
             : "No events recorded in this visit."}
-        </Text>
+        </SParagraph>
       )}
       {error ? (
-        <Banner
-          tone="critical"
-          action={{
-            content: "Retry",
-            onAction: () => setRetry((value) => value + 1),
-          }}
-        >
-          <p>{error}</p>
-        </Banner>
+        <SBanner tone="critical">
+          <SParagraph>{error}</SParagraph>
+          <SButton
+            slot="secondary-actions"
+            onClick={() => setRetry((value) => value + 1)}
+          >
+            Retry
+          </SButton>
+        </SBanner>
       ) : pagination?.hasNextPage ? (
-        <InlineStack gap="200" blockAlign="center">
+        <SStack direction="inline" gap="small-200" alignItems="center">
           <span ref={loadControlRef}>
-            <Button
+            <SButton
               loading={loading}
               onClick={() => setPage(pagination.page + 1)}
             >
               Load more events
-            </Button>
+            </SButton>
           </span>
-          <Text as="span" variant="bodySm" tone="subdued">
+          <SText fontSize="small" color="subdued">
             {events.length} of {pagination.totalCount} events
-          </Text>
-        </InlineStack>
+          </SText>
+        </SStack>
       ) : null}
-    </BlockStack>
+    </SStack>
   );
 }
 
@@ -278,28 +282,21 @@ function VisitDetails({ visit }: { visit: VisitRow }) {
   const view = HISTORY_VIEWS[selected];
 
   return (
-    <BlockStack gap="300">
-      <Text as="p" tone="subdued">
+    <SStack gap="small">
+      <SParagraph color="subdued">
         {visitorName(visit)} ·{" "}
         <time dateTime={visit.startedAt}>
           {formatDateTime(visit.startedAt)}
         </time>
-      </Text>
+      </SParagraph>
       <Tabs
         tabs={HISTORY_TABS}
         selected={selected}
-        canCreateNewView={false}
         onSelect={setSelected}
-      >
-        <Box paddingBlockStart="300">
-          <VisitActivities
-            key={view.id}
-            visitId={visit.id}
-            types={view.types}
-          />
-        </Box>
-      </Tabs>
-    </BlockStack>
+        accessibilityLabel="Event type"
+      />
+      <VisitActivities key={view.id} visitId={visit.id} types={view.types} />
+    </SStack>
   );
 }
 
@@ -325,139 +322,152 @@ export default function ActivityTimeline({
     store: scope.kind === "person" ? scope.store : undefined,
   });
   const data = response?.data;
+  const hasVisits = Boolean(data?.visits.length);
 
   useEffect(() => {
     if (visit) {
       lastVisitId.current = visit.id;
       document.getElementById(backButtonId)?.focus();
     } else if (lastVisitId.current) {
-      document
-        .getElementById(`${historyId}-visit-${lastVisitId.current}`)
-        ?.focus();
+      const detailsButtonId = `${historyId}-visit-${lastVisitId.current}`;
       lastVisitId.current = null;
+      // s-table shows its rows a frame after mounting; until then the button can't take focus.
+      const frame = requestAnimationFrame(() =>
+        document.getElementById(detailsButtonId)?.focus(),
+      );
+      return () => cancelAnimationFrame(frame);
     }
   }, [backButtonId, historyId, visit]);
 
   return (
-    <Card>
-      <BlockStack gap="300">
-        <InlineStack align="space-between" blockAlign="baseline" gap="200">
-          <Text as="h2" variant="headingMd">
-            {visit ? "Visit details" : "Visits"}
-          </Text>
-          <Text as="span" variant="bodySm" tone="subdued">
-            Times in {Intl.DateTimeFormat().resolvedOptions().timeZone}
-          </Text>
-        </InlineStack>
-        {visit ? (
-          <>
-            <InlineStack>
-              <Button
-                id={backButtonId}
-                icon={ArrowLeftIcon}
-                variant="plain"
-                onClick={() => setVisit(null)}
-              >
-                Back to visits
-              </Button>
-            </InlineStack>
-            <VisitDetails visit={visit} />
-          </>
-        ) : (
-          <>
-            {scopeControl && <InlineStack>{scopeControl}</InlineStack>}
-            {response?.error && (
-              <Banner
-                tone="critical"
-                action={{ content: "Retry", onAction: retry }}
-              >
-                {response.error}
-              </Banner>
+    <SSection
+      padding="none"
+      heading={visit ? "Visit details" : "Visits"}
+      subheading={`Times in ${Intl.DateTimeFormat().resolvedOptions().timeZone}`}
+    >
+      {(visit || scopeControl || !hasVisits) && (
+        <SBox padding="base">
+          <SStack gap="small">
+            {visit ? (
+              <>
+                <SStack direction="inline">
+                  <SButton
+                    id={backButtonId}
+                    icon="arrow-left"
+                    variant="tertiary"
+                    onClick={() => setVisit(null)}
+                  >
+                    Back to visits
+                  </SButton>
+                </SStack>
+                <VisitDetails visit={visit} />
+              </>
+            ) : (
+              <>
+                {scopeControl && (
+                  <SStack direction="inline">{scopeControl}</SStack>
+                )}
+                {response?.error && (
+                  <SBanner tone="critical">
+                    <SParagraph>{response.error}</SParagraph>
+                    <SButton slot="secondary-actions" onClick={retry}>
+                      Retry
+                    </SButton>
+                  </SBanner>
+                )}
+                {!response && <SkeletonText lines={6} />}
+                {data && !data.visits.length && (
+                  <SParagraph color="subdued">No visits recorded.</SParagraph>
+                )}
+              </>
             )}
-            {!response && <SkeletonBodyText lines={6} />}
-            {data && !data.visits.length && (
-              <Text as="p" tone="subdued">
-                No visits recorded.
-              </Text>
-            )}
-            {data && data.visits.length > 0 && (
-              <DataTable
-                columnContentTypes={[
-                  "text",
-                  "text",
-                  "text",
-                  "text",
-                  "numeric",
-                  "text",
-                ]}
-                headings={[
-                  "Time",
-                  "User",
-                  "Role",
-                  "Device",
-                  "Number of loads",
-                  "Details",
-                ]}
-                verticalAlign="middle"
-                rows={data.visits.map((item) => {
-                  const visitor = visitorName(item);
-                  const startedAt = formatDateTime(item.startedAt);
-                  return [
-                    <time dateTime={item.startedAt}>{startedAt}</time>,
-                    <BlockStack gap="100">
-                      <InlineStack gap="200" blockAlign="center">
-                        {scope.kind === "store" ? (
-                          <Link
-                            className="visitor-entity"
-                            to={personHistoryPath(item.appUserId, item.shop)}
-                          >
-                            {visitor}
-                          </Link>
-                        ) : (
-                          <span>{visitor}</span>
-                        )}
-                        <TeamBadge email={item.email} />
-                      </InlineStack>
-                      {scope.kind === "person" && !scope.store && (
-                        <Link
-                          className="visitor-entity visitor-secondary"
-                          to={storeHistoryPath(item.shop)}
+          </SStack>
+        </SBox>
+      )}
+      {!visit && hasVisits && (
+        <>
+          <STable>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Time</STableHeader>
+              <STableHeader listSlot="labeled">User</STableHeader>
+              <STableHeader listSlot="labeled">Role</STableHeader>
+              <STableHeader listSlot="labeled">Device</STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Number of loads
+              </STableHeader>
+              <STableHeader listSlot="inline">Details</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {data.visits.map((item) => {
+                const visitor = visitorName(item);
+                const startedAt = formatDateTime(item.startedAt);
+                return (
+                  <STableRow key={item.id}>
+                    <STableCell>
+                      <time dateTime={item.startedAt}>{startedAt}</time>
+                    </STableCell>
+                    <STableCell>
+                      <SStack gap="small-300">
+                        <SStack
+                          direction="inline"
+                          gap="small-200"
+                          alignItems="center"
                         >
-                          {scope.stores.find(
-                            (store) => store.shop === item.shop,
-                          )?.storeName || item.shop}
-                        </Link>
-                      )}
-                    </BlockStack>,
-                    <RoleBadge flags={item} />,
-                    userAgentLabel(item.userAgent),
-                    item.loadCount,
-                    <Button
-                      id={`${historyId}-visit-${item.id}`}
-                      size="slim"
-                      accessibilityLabel={`Details for ${visitor} at ${startedAt}`}
-                      onClick={() => setVisit(item)}
-                    >
-                      Details
-                    </Button>,
-                  ];
-                })}
-                pagination={
-                  data.pagination.totalPages > 1
-                    ? {
-                        label: `Page ${data.pagination.page} of ${data.pagination.totalPages}`,
-                        hasPrevious: data.pagination.hasPrevPage,
-                        hasNext: data.pagination.hasNextPage,
-                        onPrevious: () => setPage(data.pagination.page - 1),
-                        onNext: () => setPage(data.pagination.page + 1),
-                      }
-                    : undefined
-                }
-              />
-            )}
-          </>
-        )}
-      </BlockStack>
-    </Card>
+                          {scope.kind === "store" ? (
+                            <Link
+                              className="visitor-entity"
+                              to={personHistoryPath(item.appUserId, item.shop)}
+                            >
+                              {visitor}
+                            </Link>
+                          ) : (
+                            <span>{visitor}</span>
+                          )}
+                          <TeamBadge email={item.email} />
+                        </SStack>
+                        {scope.kind === "person" && !scope.store && (
+                          <Link
+                            className="visitor-entity visitor-secondary"
+                            to={storeHistoryPath(item.shop)}
+                          >
+                            {scope.stores.find(
+                              (store) => store.shop === item.shop,
+                            )?.storeName || item.shop}
+                          </Link>
+                        )}
+                      </SStack>
+                    </STableCell>
+                    <STableCell>
+                      <RoleBadge flags={item} />
+                    </STableCell>
+                    <STableCell>{userAgentLabel(item.userAgent)}</STableCell>
+                    <STableCell>{item.loadCount}</STableCell>
+                    <STableCell>
+                      <SButton
+                        id={`${historyId}-visit-${item.id}`}
+                        accessibilityLabel={`Details for ${visitor} at ${startedAt}`}
+                        onClick={() => setVisit(item)}
+                      >
+                        Details
+                      </SButton>
+                    </STableCell>
+                  </STableRow>
+                );
+              })}
+            </STableBody>
+          </STable>
+          {data.pagination.totalPages > 1 && (
+            <TablePagination
+              page={data.pagination.page}
+              totalPages={data.pagination.totalPages}
+              hasPrevious={data.pagination.hasPrevPage}
+              hasNext={data.pagination.hasNextPage}
+              onPrevious={() => setPage(data.pagination.page - 1)}
+              onNext={() => setPage(data.pagination.page + 1)}
+            />
+          )}
+        </>
+      )}
+    </SSection>
   );
 }

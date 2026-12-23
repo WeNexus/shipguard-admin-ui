@@ -1,7 +1,6 @@
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
-import { ChevronDownIcon, ChevronRightIcon } from "@shopify/polaris-icons";
-import { Button } from "@shopify/polaris";
+import { SIcon } from "../../components/ui";
 import {
   RelativeTime,
   RoleBadge,
@@ -77,16 +76,21 @@ export default function VisitorsTable({ people }: { people: VisitorGroup[] }) {
                 </span>
                 {person.storeCount > 1 ? (
                   <>
-                    <Button
-                      variant="plain"
-                      icon={open ? ChevronDownIcon : ChevronRightIcon}
-                      accessibilityLabel={`${open ? "Hide" : "Show"} ${person.storeCount} stores for ${name}`}
-                      ariaExpanded={open}
-                      ariaControls={open ? storesId : undefined}
+                    {/* Not SButton: it has no way to pass aria-expanded to its inner button. */}
+                    <button
+                      type="button"
+                      className="visitor-expand"
+                      aria-label={`${open ? "Hide" : "Show"} ${person.storeCount} stores for ${name}`}
+                      aria-expanded={open}
+                      aria-controls={open ? storesId : undefined}
                       onClick={() => toggle(appUserId)}
                     >
+                      <SIcon
+                        type={open ? "chevron-down" : "chevron-right"}
+                        size="small"
+                      />
                       {`${person.storeCount} stores`}
-                    </Button>
+                    </button>
                     <span className="visitor-secondary">
                       <RoleSummary roles={person.roles} />
                     </span>

@@ -2,8 +2,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--p-space-200);
-  padding: var(--p-space-300) var(--p-space-400);
+  gap: 8px;
+  padding: 12px;
 }
 
 .visitor-search {
@@ -19,48 +19,56 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--p-space-200) var(--p-space-300);
+  gap: 8px 12px;
   min-block-size: 2rem;
-  padding: 0 var(--p-space-400) var(--p-space-300);
+  padding: 0 12px 12px;
 }
 
 .visitor-result-bar > p {
   margin: 0;
-  color: var(--p-color-text-secondary);
+  color: var(--color-pui-text-subdued);
 }
 
 .visitor-pagination {
-  display: flex;
-  justify-content: flex-end;
-  border-block-start: 1px solid var(--p-color-border-secondary);
-  padding: var(--p-space-200) var(--p-space-400);
+  border-block-start: 1px solid var(--color-pui-border-subdued);
 }
 
 .visitor-table-container {
   container-type: inline-size;
 }
 
+/* Header, rows and type sizes below are measured from `s-table`, which can't draw nested rows. */
 .visitor-table {
   inline-size: 100%;
   table-layout: fixed;
   border-collapse: collapse;
   text-align: start;
+  color: var(--color-pui-text);
+  font-family: var(--font-pui);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .visitor-table :is(th, td) {
   text-align: start;
   vertical-align: top;
-  padding: var(--p-space-300) var(--p-space-400);
-  border-block-start: 1px solid var(--p-color-border-secondary);
+  padding: 6px;
+  border-block-start: 1px solid var(--color-pui-border-subdued);
   overflow-wrap: anywhere;
 }
 
+.visitor-table :is(th, td):first-child {
+  padding-inline-start: 12px;
+}
+
+.visitor-table :is(th, td):last-child {
+  padding-inline-end: 12px;
+}
+
 .visitor-table thead th {
-  padding-block: var(--p-space-200);
-  background: var(--p-color-bg-surface-secondary);
-  color: var(--p-color-text-secondary);
-  font-size: var(--p-font-size-300);
-  font-weight: var(--p-font-weight-semibold);
+  background: var(--color-pui-surface-subdued);
+  color: var(--color-pui-text-subdued);
+  font-weight: 500;
 }
 
 .visitor-table thead th:nth-child(1) {
@@ -87,7 +95,7 @@
 }
 
 .visitor-table tbody th {
-  font-weight: var(--p-font-weight-regular);
+  font-weight: 400;
 }
 
 .visitor-details-row {
@@ -95,12 +103,12 @@
 }
 
 .visitor-details-row:focus-within {
-  background: var(--p-color-bg-surface-secondary);
+  background: var(--color-pui-surface-subdued);
 }
 
 @media (hover: hover) {
   .visitor-details-row:hover {
-    background: var(--p-color-bg-surface-secondary);
+    background: var(--color-pui-surface-subdued);
   }
 }
 
@@ -117,24 +125,48 @@
 }
 
 .visitor-entity {
-  color: var(--p-color-text);
-  font-weight: var(--p-font-weight-semibold);
+  color: var(--color-pui-text);
+  font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: var(--p-color-border);
+  text-decoration-color: var(--color-pui-border);
   text-underline-offset: 0.17em;
   overflow-wrap: anywhere;
 }
 
 .visitor-entity:is(:hover, :focus-visible) {
-  color: var(--p-color-text-link);
+  color: var(--color-pui-link);
   text-decoration-color: currentColor;
+}
+
+/* Sized and shaped like a tertiary `s-button`; pulled left so its icon lines up with the text. */
+.visitor-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  margin-block: -3px;
+  margin-inline-start: -8px;
+  padding-inline: 8px 12px;
+  border-radius: 999px;
+  color: var(--color-pui-text);
+  font-weight: 500;
+}
+
+.visitor-expand:hover {
+  background: var(--color-pui-hover);
+}
+
+.visitor-expand:focus-visible {
+  outline: 2px solid var(--color-pui-focus);
+  outline-offset: 1px;
 }
 
 .visitor-secondary {
   display: block;
-  margin-block-start: var(--p-space-050);
-  color: var(--p-color-text-secondary);
-  font-size: var(--p-font-size-300);
+  margin-block-start: 2px;
+  color: var(--color-pui-text-subdued);
+  font-size: 12px;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }
 
@@ -142,8 +174,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--p-space-100) var(--p-space-150);
-  margin-block-start: var(--p-space-100);
+  gap: 4px 6px;
+  margin-block-start: 4px;
 }
 
 .visitor-meta:empty {
@@ -153,9 +185,9 @@
 .visitor-status {
   display: inline-flex;
   align-items: center;
-  gap: var(--p-space-100);
-  font-size: var(--p-font-size-300);
-  color: var(--p-color-text-secondary);
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-pui-text-subdued);
 }
 
 .visitor-status--installed::before {
@@ -163,19 +195,21 @@
   inline-size: 0.4rem;
   block-size: 0.4rem;
   border-radius: 50%;
-  background: var(--p-color-icon-success);
+  background: var(--color-pui-success);
   flex-shrink: 0;
 }
 
-.visitor-expanded td {
-  background: var(--p-color-bg-surface-secondary);
-  padding-inline-start: var(--p-space-600);
+.visitor-table .visitor-expanded td {
+  background: var(--color-pui-surface-subdued);
+  padding-block: 12px;
+  padding-inline-start: 24px;
 }
 
 .visitor-roster {
   list-style: none;
   margin: 0;
   padding: 0;
+  color: var(--color-pui-text);
 }
 
 .visitor-roster > li {
@@ -183,62 +217,68 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--p-space-200) var(--p-space-400);
+  gap: 8px 16px;
   min-inline-size: 0;
 }
 
 .visitor-roster > li + li {
-  margin-block-start: var(--p-space-300);
-  padding-block-start: var(--p-space-300);
-  border-block-start: 1px solid var(--p-color-border-secondary);
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--color-pui-border-subdued);
+}
+
+/* The subdued divider would vanish on the expanded row's grey background. */
+.visitor-expanded .visitor-roster > li + li {
+  border-block-start-color: var(--color-pui-border);
 }
 
 .visitor-store-activity {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--p-space-100) var(--p-space-300);
+  gap: 4px 12px;
   align-items: baseline;
 }
 
 .visitor-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--p-space-300) var(--p-space-500);
+  gap: 12px 20px;
   margin: 0;
+  color: var(--color-pui-text);
 }
 
 .visitor-summary dt {
-  color: var(--p-color-text-secondary);
-  font-size: var(--p-font-size-300);
-  margin-block-end: var(--p-space-100);
+  color: var(--color-pui-text-subdued);
+  font-size: 12px;
+  margin-block-end: 4px;
 }
 
 .visitor-summary dd {
   margin: 0;
-  font-weight: var(--p-font-weight-medium);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .visitor-event {
-  border-inline-start: 2px solid var(--p-color-border-secondary);
-  padding-inline-start: var(--p-space-300);
+  border-inline-start: 2px solid var(--color-pui-border);
+  padding-inline-start: 12px;
   overflow-wrap: anywhere;
 }
 
 .visitor-event-list {
   display: grid;
-  gap: var(--p-space-300);
+  gap: 12px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .visitor-event-diff {
-  background: var(--p-color-bg-surface-secondary);
-  border-radius: var(--p-border-radius-200);
-  padding: var(--p-space-200) var(--p-space-300);
-  margin: var(--p-space-100) 0 0;
-  font-size: var(--p-font-size-300);
+  background: var(--color-pui-surface-subdued);
+  border-radius: var(--radius-pui-control);
+  padding: 8px 12px;
+  color: var(--color-pui-text);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -258,12 +298,14 @@
   .visitor-table tbody tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--p-space-200) var(--p-space-300);
-    padding: var(--p-space-300) var(--p-space-400);
-    border-block-start: 1px solid var(--p-color-border-secondary);
+    gap: 8px 12px;
+    padding: 12px;
+    border-block-start: 1px solid var(--color-pui-border-subdued);
   }
 
-  .visitor-table tbody :is(th, td) {
+  .visitor-table tbody :is(th, td),
+  .visitor-table tbody :is(th, td):is(:first-child, :last-child),
+  .visitor-table tbody .visitor-expanded td {
     border: 0;
     padding: 0;
   }
@@ -276,8 +318,8 @@
 
   .visitor-cell-label {
     display: block;
-    color: var(--p-color-text-secondary);
-    font-size: var(--p-font-size-300);
+    color: var(--color-pui-text-subdued);
+    font-size: 12px;
   }
 
   .visitor-table .visitor-number {
@@ -285,6 +327,6 @@
   }
 
   .visitor-table .visitor-expanded {
-    background: var(--p-color-bg-surface-secondary);
+    background: var(--color-pui-surface-subdued);
   }
 }
