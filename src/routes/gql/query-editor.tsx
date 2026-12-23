@@ -1,6 +1,6 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { graphqlLanguageSupport } from "cm6-graphql";
-import { Text } from "@shopify/polaris";
+import { SHeading } from "../../components/ui";
 import { EDITOR_HEIGHT } from "./type";
 
 interface QueryEditorProps {
@@ -24,11 +24,15 @@ export default function QueryEditor({
 }: QueryEditorProps) {
   return (
     <>
-      <Text as="h2" variant="headingSm">
-        Query
-      </Text>
-      <div className="border border-gray-300 rounded-lg overflow-hidden mt-1">
+      {/* As tall as the Result header with its Copy button, so the two editors line up. */}
+      <div className="flex min-h-7 items-center">
+        <SHeading>Query</SHeading>
+      </div>
+      <div className="border border-pui-border bg-pui-surface rounded-pui-control overflow-hidden mt-1">
         <CodeMirror
+          // Without this CodeMirror takes the page's shadow root as its root and puts its styles
+          // there, where they cannot reach the editor.
+          root={document}
           value={value}
           height={EDITOR_HEIGHT}
           extensions={[graphqlLanguageSupport()]}

@@ -1,6 +1,5 @@
-import { Badge, Banner, Button, InlineStack, Layout, Page } from "@shopify/polaris";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Page, SBadge, SBanner, SButton } from "../../components/ui";
 import { apiFetch, ApiError } from "../../lib/api-client";
 import StoreSelect from "../../components/common/store-select";
 import QueryEditor from "./query-editor";
@@ -23,7 +22,6 @@ const DEFAULT_QUERY = `{
  * every run is audited server-side against the admin who fired it.
  */
 export default function Gql() {
-  const navigate = useNavigate();
   const [stores, setStores] = useState<GqlStoreOption[]>([]);
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState(DEFAULT_QUERY);
@@ -73,14 +71,10 @@ export default function Gql() {
     <Page
       fullWidth
       title="GraphQL"
-      titleMetadata={<Badge tone="warning">Only for dev</Badge>}
-      backAction={{ content: "Dashboard", onAction: () => navigate("/") }}
+      badge={<SBadge tone="warning">Only for dev</SBadge>}
+      back={{ label: "Dashboard", href: "#/" }}
     >
-      {loadError && (
-        <div className="mb-3">
-          <Banner tone="critical">{loadError}</Banner>
-        </div>
-      )}
+      {loadError && <SBanner tone="critical">{loadError}</SBanner>}
 
       <StoreSelect
         stores={stores}
@@ -89,29 +83,25 @@ export default function Gql() {
         disabled={running}
       />
 
-      <div className="mt-4">
-        <Layout>
-          <Layout.Section variant="oneHalf">
-            <QueryEditor value={query} onChange={setQuery} disabled={running} />
-          </Layout.Section>
-
-          <Layout.Section variant="oneHalf">
-            <ResultView result={result} />
-          </Layout.Section>
-        </Layout>
+      {/* min-w-0: a long unbroken line must scroll inside its editor, not widen the column. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0">
+          <QueryEditor value={query} onChange={setQuery} disabled={running} />
+        </div>
+        <div className="min-w-0">
+          <ResultView result={result} />
+        </div>
       </div>
 
-      <div className="mt-4">
-        <InlineStack gap="300" blockAlign="center">
-          <Button
-            variant="primary"
-            onClick={run}
-            loading={running}
-            disabled={!selected}
-          >
-            Run
-          </Button>
-        </InlineStack>
+      <div>
+        <SButton
+          variant="primary"
+          onClick={run}
+          loading={running}
+          disabled={!selected}
+        >
+          Run
+        </SButton>
       </div>
     </Page>
   );

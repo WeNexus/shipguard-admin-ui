@@ -1,7 +1,7 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
-import { Banner, Button, InlineStack, Text } from "@shopify/polaris";
 import { useState } from "react";
+import { SBanner, SButton, SHeading } from "../../components/ui";
 import { EDITOR_HEIGHT, type GqlRunResult } from "./type";
 
 interface ResultViewProps {
@@ -41,25 +41,25 @@ export default function ResultView({ result }: ResultViewProps) {
 
   return (
     <>
-      <InlineStack align="space-between" blockAlign="center">
-        <Text as="h2" variant="headingSm">
-          Result
-        </Text>
-        <Button variant="plain" onClick={copy} disabled={!result}>
+      <div className="flex min-h-7 items-center justify-between">
+        <SHeading>Result</SHeading>
+        <SButton variant="tertiary" onClick={copy} disabled={!result}>
           {copied ? "Copied" : "Copy"}
-        </Button>
-      </InlineStack>
+        </SButton>
+      </div>
 
       {result && !result.ok && (
         <div className="mt-1">
-          <Banner tone="critical">
+          <SBanner tone="critical">
             {result.error ?? "The request failed."}
-          </Banner>
+          </SBanner>
         </div>
       )}
 
-      <div className="border border-gray-300 rounded-lg overflow-hidden mt-1">
+      <div className="border border-pui-border bg-pui-surface rounded-pui-control overflow-hidden mt-1">
         <CodeMirror
+          // See the query editor: its styles would otherwise land in the page's shadow root.
+          root={document}
           value={body}
           height={EDITOR_HEIGHT}
           extensions={[json()]}

@@ -1,5 +1,4 @@
-import { Box, Button, Icon } from "@shopify/polaris";
-import { ExportIcon } from "@shopify/polaris-icons";
+import { SButton } from "../../components/ui";
 import SubscribersCart from "./subscripber-card";
 import SubscriberList from "./subscriber-list";
 import useDebounce from "../../hooks/debounce";
@@ -108,19 +107,11 @@ const Subscribers = () => {
   return (
     <div className="p-6">
       <SubscribersCart stats={stats} />
-      <br />
-      <Box paddingBlockEnd={"400"}>
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            tone="success"
-            onClick={handleExport}
-            icon={<Icon source={ExportIcon} />}
-          >
-            Export
-          </Button>
-        </div>
-      </Box>
+      <div className="flex justify-end py-4">
+        <SButton variant="primary" onClick={handleExport} icon="export">
+          Export
+        </SButton>
+      </div>
       <SubscriberList
         stores={data ?? []}
         pagination={pagination}

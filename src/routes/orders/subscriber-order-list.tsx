@@ -1,12 +1,19 @@
 import {
-  IndexTable,
-  LegacyCard,
   IndexFilters,
-  useSetIndexFiltersMode,
-  Text,
-  Badge,
-} from "@shopify/polaris";
-import type { TabProps } from "@shopify/polaris";
+  Pagination,
+  SBadge,
+  SEmptyState,
+  SParagraph,
+  SSection,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  type TabItem,
+} from "../../components/ui";
 import { useEffect, useMemo, useState } from "react";
 import { moneyFormater } from "../../utils/money-format";
 import type { ProtectionOrders } from "./type";
@@ -35,43 +42,9 @@ const SubscriberOrderList = ({
 }) => {
   const [itemStrings] = useState(["All", "Protected", "Unprotected"]);
 
-  const tabs: TabProps[] = itemStrings.map((item, index) => ({
-    content: item,
-    index,
-    onAction: () => {},
-    id: `${item}-${index}`,
-    isLocked: index === 0,
-  }));
+  const tabs: TabItem[] = itemStrings.map((item) => ({ content: item }));
 
   const [selected, setSelected] = useState(0);
-  const { mode, setMode } = useSetIndexFiltersMode();
-
-  const headings: any = useMemo(() => {
-    if (withStoreName)
-      return [
-        { title: "Order" },
-        { title: "Store Name" },
-        { title: "Protection Fees" },
-        { title: "Order Amount" },
-        { title: "Order Status" },
-        { title: "Fulfillment status" },
-        { title: "Claim status" },
-        { title: "Channel" },
-        { title: "Order Date" },
-        { title: "Local Time" },
-      ];
-    return [
-      { title: "Order" },
-      { title: "Protection Fees" },
-      { title: "Order Amount" },
-      { title: "Order Status" },
-      { title: "Fulfillment status" },
-      { title: "Claim status" },
-      { title: "Channel" },
-      { title: "Order Date" },
-      { title: "Local Time" },
-    ];
-  }, [withStoreName]);
 
   useEffect(() => {
     if (selected === 0) {
@@ -85,22 +58,19 @@ const SubscriberOrderList = ({
 
   const rowMarkup = useMemo(() => {
     return orders?.map(
-      (
-        {
-          id,
-          orderName,
-          channelName,
-          protectionFee,
-          orderAmount,
-          fulfillmentStatus,
-          orderDate,
-          hasClaimRequest,
-          hasPackageProtection,
-          PackageProtectionClaimOrder,
-          Store,
-        },
-        index,
-      ) => {
+      ({
+        id,
+        orderName,
+        channelName,
+        protectionFee,
+        orderAmount,
+        fulfillmentStatus,
+        orderDate,
+        hasClaimRequest,
+        hasPackageProtection,
+        PackageProtectionClaimOrder,
+        Store,
+      }) => {
         const status = PackageProtectionClaimOrder?.map((i) => i.claimStatus);
         const claimStatus:
           "Requested" | "Processing" | "Canceled" | "Approved" = status?.every(
@@ -121,64 +91,58 @@ const SubscriberOrderList = ({
         );
 
         return (
-          <IndexTable.Row id={id.toString()} key={id} position={index}>
-            <IndexTable.Cell>
-              <Text variant="bodyMd" fontWeight="bold" as="span">
-                {orderName}
-              </Text>
-            </IndexTable.Cell>
-            {withStoreName && <IndexTable.Cell>{Store.name}</IndexTable.Cell>}
-            <IndexTable.Cell>
+          <STableRow key={id}>
+            <STableCell>
+              <SText fontWeight="bold">{orderName}</SText>
+            </STableCell>
+            {withStoreName && <STableCell>{Store.name}</STableCell>}
+            <STableCell>
               {moneyFormater(protectionFee, Store.currencyCode)}
-            </IndexTable.Cell>
-            <IndexTable.Cell>
-              <Text as="span" numeric>
-                {moneyFormater(orderAmount, Store.currencyCode)}
-              </Text>
-            </IndexTable.Cell>
-            <IndexTable.Cell>
-              <span className="capitalize">
-                <Badge
-                  progress={hasPackageProtection ? "complete" : "incomplete"}
-                  tone={hasPackageProtection ? "success" : "critical"}
-                >
-                  {hasPackageProtection ? "Protected" : "Non Protected"}
-                </Badge>
-              </span>
-            </IndexTable.Cell>
-            <IndexTable.Cell>
-              <span className="capitalize">
-                <Badge
-                  progress={
-                    fulfillmentStatus === "PARTIALLY_FULFILLED"
-                      ? "partiallyComplete"
-                      : fulfillmentStatus === "FULFILLED"
-                        ? "complete"
-                        : "incomplete"
-                  }
-                  tone={
-                    fulfillmentStatus === "PARTIALLY_FULFILLED"
-                      ? "warning"
-                      : fulfillmentStatus === "FULFILLED"
-                        ? "success"
-                        : "attention"
-                  }
-                >
-                  {fulfillmentStatus.toLowerCase()}
-                </Badge>
-              </span>
-            </IndexTable.Cell>
+            </STableCell>
+            <STableCell>
+              {moneyFormater(orderAmount, Store.currencyCode)}
+            </STableCell>
+            <STableCell>
+              <SBadge
+                icon={hasPackageProtection ? "check-circle" : "incomplete"}
+                tone={hasPackageProtection ? "success" : "critical"}
+              >
+                {hasPackageProtection ? "Protected" : "Non Protected"}
+              </SBadge>
+            </STableCell>
+            <STableCell>
+              <SBadge
+                icon={
+                  fulfillmentStatus === "PARTIALLY_FULFILLED"
+                    ? "circle-dashed"
+                    : fulfillmentStatus === "FULFILLED"
+                      ? "check-circle"
+                      : "incomplete"
+                }
+                tone={
+                  fulfillmentStatus === "PARTIALLY_FULFILLED"
+                    ? "warning"
+                    : fulfillmentStatus === "FULFILLED"
+                      ? "success"
+                      : "caution"
+                }
+              >
+                {/* In JS, not CSS: a `capitalize` class does not reach the badge's text. */}
+                {fulfillmentStatus.charAt(0).toUpperCase() +
+                  fulfillmentStatus.slice(1).toLowerCase()}
+              </SBadge>
+            </STableCell>
 
-            <IndexTable.Cell>
+            <STableCell>
               {hasClaimRequest ? (
-                <div className="">
-                  <Badge
-                    progress={
+                <div className="flex gap-1">
+                  <SBadge
+                    icon={
                       claimStatus === "Requested"
                         ? "incomplete"
                         : claimStatus === "Approved"
-                          ? "complete"
-                          : "partiallyComplete"
+                          ? "check-circle"
+                          : "circle-dashed"
                     }
                     tone={
                       claimStatus === "Approved"
@@ -191,8 +155,8 @@ const SubscriberOrderList = ({
                     }
                   >
                     {claimStatus}
-                  </Badge>
-                  <Badge
+                  </SBadge>
+                  <SBadge
                     tone={
                       claimStatus === "Approved"
                         ? "success"
@@ -204,68 +168,63 @@ const SubscriberOrderList = ({
                     }
                   >
                     {PackageProtectionClaimOrder?.length.toString()}
-                  </Badge>
+                  </SBadge>
                 </div>
               ) : (
-                <Text as="span" alignment="start">
-                  -
-                </Text>
+                "-"
               )}
-            </IndexTable.Cell>
-            <IndexTable.Cell>{channelName ?? "-"}</IndexTable.Cell>
-            <IndexTable.Cell>{formattedTime}</IndexTable.Cell>
-            <IndexTable.Cell>{localTime}</IndexTable.Cell>
-          </IndexTable.Row>
+            </STableCell>
+            <STableCell>{channelName ?? "-"}</STableCell>
+            <STableCell>{formattedTime}</STableCell>
+            <STableCell>{localTime}</STableCell>
+          </STableRow>
         );
       },
     );
-  }, [orders]);
+  }, [orders, withStoreName]);
 
   return (
-    <LegacyCard>
-      <IndexFilters
-        sortOptions={[]}
-        queryValue={queryValue}
-        queryPlaceholder="Searching in Order Name"
-        onQueryChange={(value: string) => setQueryValue(value)}
-        onQueryClear={() => setQueryValue("")}
-        tabs={tabs}
-        selected={selected}
-        onSelect={setSelected}
-        filters={[]}
-        onClearAll={() => setQueryValue("")}
-        cancelAction={{
-          onAction: () => {
-            setQueryValue("");
-          },
-          disabled: false,
-          loading: false,
-        }}
-        loading={loading}
-        mode={mode}
-        setMode={setMode}
+    <SSection padding="none" accessibilityLabel="Orders">
+      <STable loading={loading}>
+        <IndexFilters
+          slot="filters"
+          queryValue={queryValue}
+          queryPlaceholder="Searching in Order Name"
+          onQueryChange={(value: string) => setQueryValue(value)}
+          tabs={tabs}
+          selectedTab={selected}
+          onSelectTab={setSelected}
+        />
+        <STableHeaderRow>
+          <STableHeader listSlot="primary">Order</STableHeader>
+          {withStoreName && <STableHeader>Store Name</STableHeader>}
+          <STableHeader>Protection Fees</STableHeader>
+          <STableHeader>Order Amount</STableHeader>
+          <STableHeader>Order Status</STableHeader>
+          <STableHeader>Fulfillment status</STableHeader>
+          <STableHeader>Claim status</STableHeader>
+          <STableHeader>Channel</STableHeader>
+          <STableHeader>Order Date</STableHeader>
+          <STableHeader>Local Time</STableHeader>
+        </STableHeaderRow>
+        <STableBody>{rowMarkup}</STableBody>
+      </STable>
+      {!loading && !orders?.length && (
+        <SEmptyState heading="No items found">
+          <SParagraph slot="subheading">
+            Try changing the filters or search term
+          </SParagraph>
+        </SEmptyState>
+      )}
+      <Pagination
+        page={page}
+        totalPages={pagination?.totalPages}
+        hasPrevious={pagination?.hasPrevPage}
+        hasNext={pagination?.hasNextPage}
+        onPrevious={() => setPage((prev: number) => prev - 1)}
+        onNext={() => setPage((prev: number) => prev + 1)}
       />
-      <IndexTable
-        condensed={false}
-        itemCount={orders.length}
-        headings={headings}
-        loading={loading}
-        pagination={{
-          hasPrevious: pagination?.hasPrevPage,
-          label: (
-            <>
-              {page} / {pagination?.totalPages}
-            </>
-          ),
-          hasNext: pagination?.hasNextPage,
-          onNext: () => setPage((prev: number) => prev + 1),
-          onPrevious: () => setPage((prev: number) => prev - 1),
-        }}
-        selectable={false}
-      >
-        {rowMarkup}
-      </IndexTable>
-    </LegacyCard>
+    </SSection>
   );
 };
 

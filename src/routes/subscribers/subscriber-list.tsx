@@ -1,14 +1,18 @@
 import {
-  useSetIndexFiltersMode,
-  useIndexResourceState,
   IndexFilters,
-  IndexTable,
-  LegacyCard,
-  Spinner,
-  Badge,
-  Text,
-} from "@shopify/polaris";
-import type { TabProps } from "@shopify/polaris";
+  Pagination,
+  SBadge,
+  SEmptyState,
+  SParagraph,
+  SSection,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  type TabItem,
+} from "../../components/ui";
 import { useState, useMemo, useEffect } from "react";
 import { moneyFormater } from "../../utils/money-format";
 import SwitchButton from "../../components/common/switch-button";
@@ -40,15 +44,8 @@ const SubscriberList = ({
 }) => {
   const [itemStrings] = useState(["All", "Active", "Inactive"]);
 
-  const tabs: TabProps[] = itemStrings.map((item, index) => ({
-    content: item,
-    index,
-    onAction: () => {},
-    id: `${item}-${index}`,
-    isLocked: index === 0,
-  }));
+  const tabs: TabItem[] = itemStrings.map((item) => ({ content: item }));
   const [selected, setSelected] = useState(0);
-  const { mode, setMode } = useSetIndexFiltersMode();
 
   useEffect(() => {
     if (selected === 0) {
@@ -108,12 +105,8 @@ const SubscriberList = ({
       return {
         id: store.id,
         domain: store.domain,
-        storeName: (
-          <Text as="span" variant="bodyMd" fontWeight="semibold">
-            {store.name}
-          </Text>
-        ),
-        plan: <Badge tone="critical">{"Free"}</Badge>,
+        storeName: store.name,
+        plan: <SBadge tone="critical">{"Free"}</SBadge>,
         totalOrders: totalOrders,
         totalProtectionOrders: protectedOrders,
         totalUnprotectionOrders: unProtectedOrders,
@@ -135,128 +128,91 @@ const SubscriberList = ({
     });
   }, [stores]);
 
-  const { selectedResources, allResourcesSelected, handleSelectionChange } =
-    useIndexResourceState(orders);
-
   const rowMarkup = orders?.map(
-    (
-      {
-        id,
-        plan,
-        domain,
-        status,
-        country,
-        revenue,
-        storeName,
-        createdAt,
-        storePlan,
-        totalOrders,
-        conversionRate,
-        insuranceEarning,
-        totalProtectionOrders,
-        totalUnprotectionOrders,
-      },
-      index,
-    ) => (
-      <IndexTable.Row
-        id={id}
-        key={id}
-        selected={selectedResources.includes(id)}
-        position={index}
-      >
-        <IndexTable.Cell>
-          <Link to={`${domain}`} className="text-blue-700">
-            <Text variant="bodyMd" fontWeight="bold" as="span">
-              {storeName}
-            </Text>
+    ({
+      id,
+      plan,
+      domain,
+      status,
+      country,
+      revenue,
+      storeName,
+      createdAt,
+      storePlan,
+      totalOrders,
+      conversionRate,
+      insuranceEarning,
+      totalProtectionOrders,
+      totalUnprotectionOrders,
+    }) => (
+      <STableRow key={id}>
+        <STableCell>
+          <Link
+            to={`${domain}`}
+            className="font-semibold text-pui-link hover:underline"
+          >
+            {storeName}
           </Link>
-        </IndexTable.Cell>
-        <IndexTable.Cell>{plan}</IndexTable.Cell>
-        <IndexTable.Cell>{totalOrders}</IndexTable.Cell>
-        <IndexTable.Cell>{totalProtectionOrders}</IndexTable.Cell>
-        <IndexTable.Cell>{totalUnprotectionOrders}</IndexTable.Cell>
-        <IndexTable.Cell>{revenue}</IndexTable.Cell>
-        <IndexTable.Cell>{insuranceEarning}</IndexTable.Cell>
-        <IndexTable.Cell>{conversionRate} % </IndexTable.Cell>
-        <IndexTable.Cell>{storePlan}</IndexTable.Cell>
-        <IndexTable.Cell>{country}</IndexTable.Cell>
-        <IndexTable.Cell>{createdAt}</IndexTable.Cell>
-        <IndexTable.Cell>{status}</IndexTable.Cell>
-      </IndexTable.Row>
+        </STableCell>
+        <STableCell>{plan}</STableCell>
+        <STableCell>{totalOrders}</STableCell>
+        <STableCell>{totalProtectionOrders}</STableCell>
+        <STableCell>{totalUnprotectionOrders}</STableCell>
+        <STableCell>{revenue}</STableCell>
+        <STableCell>{insuranceEarning}</STableCell>
+        <STableCell>{conversionRate} % </STableCell>
+        <STableCell>{storePlan}</STableCell>
+        <STableCell>{country}</STableCell>
+        <STableCell>{createdAt}</STableCell>
+        <STableCell>{status}</STableCell>
+      </STableRow>
     ),
   );
 
   return (
-    <LegacyCard>
-      <IndexFilters
-        sortOptions={[]}
-        queryValue={queryValue}
-        queryPlaceholder="Searching in Store Name"
-        onQueryChange={(value: string) => setQueryValue(value)}
-        onQueryClear={() => setQueryValue("")}
-        tabs={tabs}
-        selected={selected}
-        onSelect={setSelected}
-        filters={[]}
-        onClearAll={() => setQueryValue("")}
-        cancelAction={{
-          onAction: () => {
-            setQueryValue("");
-          },
-          disabled: false,
-          loading: false,
-        }}
-        mode={mode}
-        setMode={setMode}
-        loading={loading}
+    <SSection padding="none" accessibilityLabel="Subscribers">
+      <STable loading={loading}>
+        <IndexFilters
+          slot="filters"
+          queryValue={queryValue}
+          queryPlaceholder="Searching in Store Name"
+          onQueryChange={(value: string) => setQueryValue(value)}
+          tabs={tabs}
+          selectedTab={selected}
+          onSelectTab={setSelected}
+        />
+        <STableHeaderRow>
+          <STableHeader listSlot="primary">Store Name</STableHeader>
+          <STableHeader>Plan</STableHeader>
+          <STableHeader>Total Orders</STableHeader>
+          <STableHeader>Protected Order</STableHeader>
+          <STableHeader>Unprotected Order</STableHeader>
+          <STableHeader>Secured Revenue</STableHeader>
+          <STableHeader>Insurance Earning</STableHeader>
+          <STableHeader>Conversion Rate</STableHeader>
+          <STableHeader>Shopify Status</STableHeader>
+          <STableHeader>Country</STableHeader>
+          <STableHeader>Installed At</STableHeader>
+          <STableHeader>Status</STableHeader>
+        </STableHeaderRow>
+        <STableBody>{rowMarkup}</STableBody>
+      </STable>
+      {!loading && orders.length === 0 && (
+        <SEmptyState heading="No items found">
+          <SParagraph slot="subheading">
+            Try changing the filters or search term
+          </SParagraph>
+        </SEmptyState>
+      )}
+      <Pagination
+        page={page}
+        totalPages={pagination?.totalPages}
+        hasPrevious={pagination?.hasPrevPage}
+        hasNext={pagination?.hasNextPage}
+        onPrevious={() => setPage((prev: number) => prev - 1)}
+        onNext={() => setPage((prev: number) => prev + 1)}
       />
-      <IndexTable
-        condensed={false}
-        itemCount={orders.length}
-        selectedItemsCount={
-          allResourcesSelected ? "All" : selectedResources.length
-        }
-        onSelectionChange={handleSelectionChange}
-        headings={[
-          { title: "Store Name" },
-          { title: "Plan" },
-          { title: "Total Orders" },
-          { title: "Protected Order" },
-          { title: "Unprotected Order" },
-          { title: "Secured Revenue" },
-          { title: "Insurance Earning" },
-          { title: "Conversion Rate" },
-          { title: "Shopify Status" },
-          { title: "Country" },
-          { title: "Installed At" },
-          { title: "Status" },
-        ]}
-        pagination={{
-          hasPrevious: pagination?.hasPrevPage,
-          label: (
-            <>
-              {page} / {pagination?.totalPages}
-            </>
-          ),
-          hasNext: pagination?.hasNextPage,
-          onNext: () => setPage((prev: number) => prev + 1),
-          onPrevious: () => setPage((prev: number) => prev - 1),
-        }}
-        selectable={false}
-      >
-        {loading ? (
-          <IndexTable.Row id={"loading"} position={1}>
-            <IndexTable.Cell colSpan={12}>
-              <div className="flex justify-center">
-                <Spinner accessibilityLabel="Loading..." size="large" />
-              </div>
-            </IndexTable.Cell>
-          </IndexTable.Row>
-        ) : (
-          <>{rowMarkup}</>
-        )}
-      </IndexTable>
-    </LegacyCard>
+    </SSection>
   );
 };
 

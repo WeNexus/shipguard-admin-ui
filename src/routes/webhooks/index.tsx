@@ -1,12 +1,13 @@
 import {
-  Badge,
-  Banner,
-  Button,
-  InlineStack,
   Modal,
   Page,
-  Text,
-} from "@shopify/polaris";
+  SBadge,
+  SBanner,
+  SButton,
+  SParagraph,
+  SStack,
+  SText,
+} from "../../components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import StoreSelect from "../../components/common/store-select";
@@ -171,12 +172,9 @@ export default function Webhooks() {
       fullWidth
       title="Webhooks"
       subtitle="Delete a store's webhook subscriptions and register them again"
+      back={{ label: "Dashboard", href: "#/" }}
     >
-      {loadError && (
-        <div className="mb-3">
-          <Banner tone="critical">{loadError}</Banner>
-        </div>
-      )}
+      {loadError && <SBanner tone="critical">{loadError}</SBanner>}
 
       <StoreSelect
         stores={stores}
@@ -185,44 +183,35 @@ export default function Webhooks() {
         disabled={resetting}
       />
 
-      <div className="mt-4">
-        <SubscriptionTable
-          title="Currently registered"
-          subscriptions={subscriptions}
-          transport={transport}
-          loading={listing}
-          error={listError}
-        />
+      <SubscriptionTable
+        title="Currently registered"
+        subscriptions={subscriptions}
+        transport={transport}
+        loading={listing}
+        error={listError}
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SButton
+          variant="primary"
+          tone="critical"
+          // Disabled until the list resolves: the confirmation counts what is on screen, and a
+          // count taken before the read would be a guess.
+          disabled={!selected || busy || Boolean(listError)}
+          loading={resetting}
+          onClick={() => setConfirming(true)}
+        >
+          Delete all &amp; re-register
+        </SButton>
+        {transport && (
+          <SText color="subdued" fontSize="small">
+            Will register on {transportLabel(transport)} — whatever the server's
+            WEBHOOK_TRANSPORT resolves to, exactly as app install does.
+          </SText>
+        )}
       </div>
 
-      <div className="mt-4">
-        <InlineStack gap="300" blockAlign="center">
-          <Button
-            variant="primary"
-            tone="critical"
-            // Disabled until the list resolves: the confirmation counts what is on screen, and a
-            // count taken before the read would be a guess.
-            disabled={!selected || busy || Boolean(listError)}
-            loading={resetting}
-            onClick={() => setConfirming(true)}
-          >
-            Delete all &amp; re-register
-          </Button>
-          {transport && (
-            <Text as="span" tone="subdued" variant="bodySm">
-              Will register on {transportLabel(transport)} — whatever the
-              server's WEBHOOK_TRANSPORT resolves to, exactly as app install
-              does.
-            </Text>
-          )}
-        </InlineStack>
-      </div>
-
-      {report && (
-        <div className="mt-4">
-          <ResetReport report={report} />
-        </div>
-      )}
+      {report && <ResetReport report={report} />}
 
       <Modal
         open={confirming}
@@ -237,29 +226,27 @@ export default function Webhooks() {
           { content: "Cancel", onAction: () => setConfirming(false) },
         ]}
       >
-        <Modal.Section>
-          <div className="flex flex-col gap-3">
-            <Text as="p">
-              This deletes <b>{deletable.length}</b> subscription
-              {deletable.length === 1 ? "" : "s"} on{" "}
-              <span className="font-mono text-sm">{selected}</span>, then
-              registers the standard set again on{" "}
-              {transport ? transportLabel(transport) : "the active transport"}.
-            </Text>
-            <Text as="p" tone="subdued">
-              The three GDPR compliance topics are never touched.
-              PRODUCTS_UPDATE is deleted and not re-created —{" "}
-              <code>products/update</code> will stop arriving for this store.
-            </Text>
-            {subscriptions.some(
-              (subscription) => subscription.isCompliance,
-            ) && (
-              <Badge tone="info">
+        <SStack gap="small">
+          <SParagraph>
+            This deletes <b>{deletable.length}</b> subscription
+            {deletable.length === 1 ? "" : "s"} on{" "}
+            <span className="font-mono">{selected}</span>, then registers the
+            standard set again on{" "}
+            {transport ? transportLabel(transport) : "the active transport"}.
+          </SParagraph>
+          <SParagraph color="subdued">
+            The three GDPR compliance topics are never touched. PRODUCTS_UPDATE
+            is deleted and not re-created — <code>products/update</code> will
+            stop arriving for this store.
+          </SParagraph>
+          {subscriptions.some((subscription) => subscription.isCompliance) && (
+            <div>
+              <SBadge tone="info">
                 Compliance subscriptions will be left in place
-              </Badge>
-            )}
-          </div>
-        </Modal.Section>
+              </SBadge>
+            </div>
+          )}
+        </SStack>
       </Modal>
     </Page>
   );

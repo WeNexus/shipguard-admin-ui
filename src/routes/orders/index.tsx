@@ -1,4 +1,3 @@
-import { Box } from "@shopify/polaris";
 import AdminOrderCard from "./admin-order-card";
 import { useEffect, useMemo, useState } from "react";
 import DateRangePicker from "../../components/common/date-range-picker";
@@ -66,12 +65,9 @@ const Orders = () => {
   return (
     <div className="p-6">
       <AdminOrderCard stats={stats} />
-      <br />
-      <Box paddingBlockEnd={"400"}>
-        <div className="flex justify-between">
-          <DateRangePicker setActiveDates={setActiveDates} />
-        </div>
-      </Box>
+      <div className="flex justify-between py-4">
+        <DateRangePicker setActiveDates={setActiveDates} />
+      </div>
       <SubscriberOrderList
         orders={orders}
         pagination={pagination}

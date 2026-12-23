@@ -1,4 +1,12 @@
-import { Badge, Banner, Card, List, Text } from "@shopify/polaris";
+import {
+  SBadge,
+  SBanner,
+  SListItem,
+  SParagraph,
+  SSection,
+  SText,
+  SUnorderedList,
+} from "../../components/ui";
 import type { WebhookResetReport } from "./type";
 import { transportLabel } from "./type";
 
@@ -16,96 +24,96 @@ interface ResetReportProps {
 export default function ResetReport({ report }: ResetReportProps) {
   if (report.refused) {
     return (
-      <Banner tone="critical" title="Nothing was changed">
-        <p>{report.refused}</p>
-      </Banner>
+      <SBanner tone="critical" heading="Nothing was changed">
+        <SParagraph>{report.refused}</SParagraph>
+      </SBanner>
     );
   }
 
   if (report.error) {
     return (
-      <Banner tone="critical" title="The store could not be reached">
-        <p>{report.error}</p>
-      </Banner>
+      <SBanner tone="critical" heading="The store could not be reached">
+        <SParagraph>{report.error}</SParagraph>
+      </SBanner>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <Banner
+    <div className="flex flex-col gap-4">
+      <SBanner
         tone={report.ok ? "success" : "critical"}
-        title={
+        heading={
           report.ok
             ? `Re-registered on ${transportLabel(report.transport)}`
             : "Completed with problems — read below"
         }
       >
-        <p>
+        <SParagraph>
           Deleted {report.deleted.length}, now registered {report.after.length}.
-        </p>
-      </Banner>
+        </SParagraph>
+      </SBanner>
 
       {report.deleteFailures.length > 0 && (
-        <Banner tone="critical" title="Some subscriptions could not be deleted">
-          <List>
+        <SBanner
+          tone="critical"
+          heading="Some subscriptions could not be deleted"
+        >
+          <SUnorderedList>
             {report.deleteFailures.map((failure) => (
-              <List.Item key={failure.id}>
+              <SListItem key={failure.id}>
                 <span className="font-mono text-xs">{failure.topic}</span> —{" "}
                 {failure.error}
-              </List.Item>
+              </SListItem>
             ))}
-          </List>
-        </Banner>
+          </SUnorderedList>
+        </SBanner>
       )}
 
       {report.missing.length > 0 && (
-        <Banner tone="critical" title="Topics that did not come back">
+        <SBanner tone="critical" heading="Topics that did not come back">
           {/* Derived by re-reading Shopify after the run, so this is what is actually registered —
               not what the mutations claimed. A topic here has no subscription at all right now. */}
-          <p className="mb-2">
+          <SParagraph>
             These were expected after the reset but are absent from the store.
             Re-run, or check the server logs for the registration pass.
-          </p>
-          <List>
+          </SParagraph>
+          <SUnorderedList>
             {report.missing.map((topic) => (
-              <List.Item key={topic}>
+              <SListItem key={topic}>
                 <span className="font-mono text-xs">{topic}</span>
-              </List.Item>
+              </SListItem>
             ))}
-          </List>
-        </Banner>
+          </SUnorderedList>
+        </SBanner>
       )}
 
       {report.skipped.length > 0 && (
-        <Card>
-          <Text as="h3" variant="headingSm">
-            Deliberately not re-registered
-          </Text>
-          <div className="mt-2 flex flex-col gap-2">
+        <SSection heading="Deliberately not re-registered">
+          <div className="flex flex-col gap-2">
             {report.skipped.map((skip) => (
               <div key={skip.topic} className="flex items-start gap-2">
-                <Badge>{skip.topic}</Badge>
-                <Text as="span" tone="subdued" variant="bodySm">
+                <SBadge>{skip.topic}</SBadge>
+                <SText color="subdued" fontSize="small">
                   {skip.reason}
-                </Text>
+                </SText>
               </div>
             ))}
           </div>
-        </Card>
+        </SSection>
       )}
 
       {report.deleted.length > 0 && (
-        <Card>
-          <Text as="h3" variant="headingSm">
-            Deleted
-          </Text>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+        <SSection heading="Deleted">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-pui-text">
               <tbody>
                 {report.deleted.map((row) => (
-                  <tr key={row.id} className="border-b border-gray-100">
-                    <td className="py-1 pr-4 font-mono text-xs">{row.topic}</td>
-                    <td className="py-1 break-all font-mono text-xs text-gray-600">
+                  <tr
+                    key={row.id}
+                    className="border-b border-pui-border-subdued"
+                  >
+                    <td className="py-1 pr-4 font-mono">{row.topic}</td>
+                    <td className="py-1 break-all font-mono text-pui-text-subdued">
                       {row.destination || "—"}
                     </td>
                   </tr>
@@ -113,7 +121,7 @@ export default function ResetReport({ report }: ResetReportProps) {
               </tbody>
             </table>
           </div>
-        </Card>
+        </SSection>
       )}
     </div>
   );

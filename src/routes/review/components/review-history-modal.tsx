@@ -1,10 +1,20 @@
-import { Modal, IndexTable, Text, Box, BlockStack } from "@shopify/polaris";
+import {
+  Modal,
+  SParagraph,
+  SSpinner,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+} from "../../../components/ui";
 import { useEffect, useState, useMemo } from "react";
 import type { UseStateData } from "../hooks/use-state-data";
 import type { StateData } from "..";
 import { apiFetch } from "../../../lib/api-client";
 import { formatDateTime } from "../util";
-import { Scrollable } from "@shopify/polaris";
 
 interface ApiResponse {
   analyticsId: string;
@@ -57,50 +67,35 @@ export function ReviewHistoryModal({
   }, [formState.state.showModal, formState.state.storeId]);
 
   return (
-    <>
-      <Modal
-        title={"Store Review Activity Detail"}
-        open={formState.state.showModal}
-        onClose={() => {
-          /** reset the modal loading which prepares for next data load animation */
-          setModalLoading(true);
-
-          setTimeout(() => {
-            formState.addChange({ showModal: false });
-          }, 100);
-        }}
-        loading={modalLoading}
-        size="large"
-      >
-        {/**
-         * Modal has adjustable height. Due to this, index table was rendering in a absurd way.
-         * Index table was rendering double **table-heading** which should be just one.
-         * In order to fix this issue, we had to use Scrollable component
-         * which fix the douber heading rendering issue caused by CSS & adjustable height
-         *
-         */}
-        <Scrollable style={{ height: "300px" }}>
-          {loadError ? (
-            <Box paddingBlock="400">
-              <Text as="p" tone="critical" alignment="center">
-                {loadError}
-              </Text>
-            </Box>
-          ) : (
-            <IndexTableComponent data={data} />
-          )}
-        </Scrollable>
-      </Modal>
-    </>
+    <Modal
+      title="Store Review Activity Detail"
+      open={formState.state.showModal}
+      onClose={() => {
+        /** reset the modal loading which prepares for next data load animation */
+        setModalLoading(true);
+        // Straight away, not on a timer: the kit Modal re-shows itself if `open` is still true.
+        formState.addChange({ showModal: false });
+      }}
+      size="large"
+    >
+      {/* Fixed height, so the modal does not change size between the spinner and the table.
+          Focusable, so the keyboard can scroll it. */}
+      <div tabIndex={0} className="h-[300px] overflow-y-auto">
+        {modalLoading ? (
+          <div className="flex h-full items-center justify-center">
+            <SSpinner accessibilityLabel="Loading" size="large" />
+          </div>
+        ) : loadError ? (
+          <p className="py-4 text-center text-pui-text-critical">{loadError}</p>
+        ) : (
+          <HistoryTable data={data} />
+        )}
+      </div>
+    </Modal>
   );
 }
 
-const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
-  const resourceName = {
-    singular: "order",
-    plural: "orders",
-  };
-
+const HistoryTable = ({ data }: { data: ApiResponse[] }) => {
   const row = useMemo(() => {
     return data.map((eachData) => {
       return {
@@ -120,58 +115,47 @@ const IndexTableComponent = ({ data }: { data: ApiResponse[] }) => {
 
   const rowMarkup = useMemo(() => {
     return row.map((eachRow, index) => (
-      <IndexTable.Row
-        id={`activity_summary_${index}`}
-        key={index}
-        position={index}
-      >
-        <IndexTable.Cell>
-          <Text fontWeight="bold" as="span" alignment="center">
-            {formatDateTime(eachRow.date)}
-          </Text>
-        </IndexTable.Cell>
+      <STableRow key={index}>
+        <STableCell>
+          <SText fontWeight="bold">{formatDateTime(eachRow.date)}</SText>
+        </STableCell>
 
-        <IndexTable.Cell>
-          <Text fontWeight="bold" as="span" alignment="center">
-            {eachRow.initialBannerReview}
-          </Text>
-        </IndexTable.Cell>
+        <STableCell>
+          <SText fontWeight="bold">{eachRow.initialBannerReview}</SText>
+        </STableCell>
 
-        <IndexTable.Cell>
-          <Text as="span" alignment="start" numeric>
-            {eachRow.viewer && (
-              <Text
-                as="span"
-                fontWeight="bold"
-                tone={eachRow.viewerIsStaff ? "critical" : undefined}
-              >
-                [{eachRow.viewer}]{" "}
-              </Text>
-            )}
-            {eachRow.activitySummary}
-          </Text>
-        </IndexTable.Cell>
-      </IndexTable.Row>
+        <STableCell>
+          {eachRow.viewer && (
+            // Not SText: its critical tone is too dark to stand out.
+            <b
+              className={eachRow.viewerIsStaff ? "text-pui-text-critical" : ""}
+            >
+              [{eachRow.viewer}]{" "}
+            </b>
+          )}
+          {eachRow.activitySummary}
+        </STableCell>
+      </STableRow>
     ));
   }, [data]);
 
+  if (row.length === 0) {
+    return (
+      <div className="py-4 text-center">
+        <SParagraph>No orders found</SParagraph>
+      </div>
+    );
+  }
+
   return (
-    <Box paddingBlockEnd="400">
-      <BlockStack gap="200">
-        <IndexTable
-          resourceName={resourceName}
-          itemCount={row.length}
-          selectable={false}
-          headings={[
-            { title: "Time", alignment: "center" },
-            { title: "Initial Banner Review", alignment: "center" },
-            { title: "Feedback Message", alignment: "start" },
-          ]}
-        >
-          {rowMarkup}
-        </IndexTable>
-      </BlockStack>
-    </Box>
+    <STable>
+      <STableHeaderRow>
+        <STableHeader listSlot="primary">Time</STableHeader>
+        <STableHeader>Initial Banner Review</STableHeader>
+        <STableHeader>Feedback Message</STableHeader>
+      </STableHeaderRow>
+      <STableBody>{rowMarkup}</STableBody>
+    </STable>
   );
 };
 

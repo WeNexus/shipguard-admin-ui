@@ -1,15 +1,13 @@
-import {
-  Button,
-  Card,
-  Frame,
-  Page,
-  Select,
-  SkeletonBodyText,
-  Text,
-  Toast,
-} from "@shopify/polaris";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import {
+  Page,
+  SButton,
+  SParagraph,
+  SSection,
+  Select,
+  SkeletonText,
+  Toast,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 
 type SettingsData = {
@@ -21,7 +19,6 @@ type SettingsData = {
 const SETTINGS_PATH = "admin/api/global-settings/subscription-config";
 
 const Settings = () => {
-  const navigate = useNavigate();
   const [data, setData] = useState<SettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -75,36 +72,28 @@ const Settings = () => {
   };
 
   return (
-    <Frame>
+    <>
       {/* No sidebar entry: reached from the dashboard's "App subscription settings" card. */}
       <Page
         title="App subscription settings"
         subtitle="Applies to every store"
-        backAction={{ content: "Dashboard", onAction: () => navigate("/") }}
+        back={{ label: "Dashboard", href: "#/" }}
       >
-        <Card>
-          <Text as={"h3"} variant={"headingMd"}>
-            Global Settings
-          </Text>
-
+        <SSection heading="Global Settings">
           {loading ? (
-            <div className={"grid grid-cols-2 gap-2 mt-4"}>
+            <div className={"grid grid-cols-2 gap-2"} aria-busy="true">
               <div>
-                <SkeletonBodyText lines={3} />
+                <SkeletonText lines={3} />
               </div>
               <div>
-                <SkeletonBodyText lines={3} />
+                <SkeletonText lines={3} />
               </div>
             </div>
           ) : loadError || !data ? (
-            <div className={"mt-4"}>
-              <Text as={"p"} tone={"critical"}>
-                Failed to load data
-              </Text>
-            </div>
+            <SParagraph tone="critical">Failed to load data</SParagraph>
           ) : (
             <>
-              <div className={"grid grid-cols-2 gap-x-2 gap-y-4 mt-4"}>
+              <div className={"grid gap-x-2 gap-y-4 sm:grid-cols-2"}>
                 <div>
                   <Select
                     label="Show Founder to merchant"
@@ -113,7 +102,7 @@ const Settings = () => {
                       { label: "Hide", value: "hide" },
                     ]}
                     value={data.showFounderToMerchant ? "show" : "hide"}
-                    onChange={(value) =>
+                    onValueChange={(value) =>
                       setData({
                         ...data,
                         showFounderToMerchant: value === "show",
@@ -132,7 +121,7 @@ const Settings = () => {
                       { label: "Usage", value: "Usage" },
                     ]}
                     value={data.newUserSubscriptionPlan}
-                    onChange={(value) =>
+                    onValueChange={(value) =>
                       setData({
                         ...data,
                         newUserSubscriptionPlan:
@@ -151,7 +140,7 @@ const Settings = () => {
                     ]}
                     value={data.offerFounderOnNewInstalls ? "on" : "off"}
                     disabled={saving}
-                    onChange={(value) =>
+                    onValueChange={(value) =>
                       setData({
                         ...data,
                         offerFounderOnNewInstalls: value === "on",
@@ -162,13 +151,17 @@ const Settings = () => {
               </div>
 
               <div className={"flex justify-end mt-4"}>
-                <Button variant="primary" loading={saving} onClick={handleSave}>
+                <SButton
+                  variant="primary"
+                  loading={saving}
+                  onClick={handleSave}
+                >
                   Save
-                </Button>
+                </SButton>
               </div>
             </>
           )}
-        </Card>
+        </SSection>
       </Page>
 
       {toastMessage && (
@@ -178,7 +171,7 @@ const Settings = () => {
           onDismiss={() => setToastMessage(null)}
         />
       )}
-    </Frame>
+    </>
   );
 };
 

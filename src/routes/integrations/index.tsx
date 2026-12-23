@@ -1,9 +1,12 @@
+import { Page, SParagraph, SSection } from "../../components/ui";
+
 const Integrations = () => {
   return (
-    <div>
-      integrations page
-      <p>Integrations will be available soon.</p>
-    </div>
+    <Page fullWidth>
+      <SSection>
+        <SParagraph>Integrations will be available soon.</SParagraph>
+      </SSection>
+    </Page>
   );
 };
 

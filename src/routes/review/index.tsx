@@ -1,4 +1,4 @@
-import { Badge, Banner, Page } from "@shopify/polaris";
+import { Page, SBadge, SBanner } from "../../components/ui";
 import { useEffect, useMemo } from "react";
 import { apiFetch } from "../../lib/api-client";
 import { ReviewStatisticsData } from "./components/data-table.tsx";
@@ -79,15 +79,12 @@ export default function () {
 
   // @ts-ignore
   return (
-    <Page fullWidth={true} title={"Reviews Statistics"}>
+    <Page fullWidth={true}>
       <ReviewHistoryModal formState={formState} />
       {formState.state.loadError && (
-        <div style={{ marginBottom: "12px" }}>
-          <Banner tone="critical">{formState.state.loadError}</Banner>
-        </div>
+        <SBanner tone="critical">{formState.state.loadError}</SBanner>
       )}
       <PageStats data={formState.state.reviewData} />
-      <div style={{ marginBottom: "20px" }}></div>
       <ReviewStatisticsData formState={formState} />
     </Page>
   );
@@ -95,11 +92,9 @@ export default function () {
 
 function PageStats({ data }: { data: ReviewProps }) {
   return (
-    <>
-      {/*@ts-ignore*/}
-      {/*<Badge tone={"info"}> Total Page: {data?.totalPage as any || 0} </Badge> {' '} {' '}*/}
-      {/*@ts-ignore*/}
-      <Badge tone={"warning"}>Total Data: {data?.totalData || 0}</Badge>
-    </>
+    // The div keeps the badge at its own width; the page's stack would stretch it.
+    <div>
+      <SBadge tone="warning">{`Total Data: ${data?.totalData || 0}`}</SBadge>
+    </div>
   );
 }
