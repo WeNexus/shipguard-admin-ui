@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Badge,
-  Banner,
-  Button,
-  Card,
-  IndexTable,
-  InlineStack,
   Page,
+  SBadge,
+  SBanner,
+  SButton,
+  SLink,
+  SParagraph,
+  SSection,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
   Select,
-  Text,
   TextField,
-} from "@shopify/polaris";
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import useDebounce from "../../hooks/debounce";
 import {
@@ -104,7 +110,8 @@ export default function FeatureRequests() {
         setNextCursor(page.nextCursor);
       })
       .catch((e) => {
-        if (!signal.aborted) setError(errorText(e, "Could not load feature requests"));
+        if (!signal.aborted)
+          setError(errorText(e, "Could not load feature requests"));
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -116,7 +123,8 @@ export default function FeatureRequests() {
 
   const loadMore = async () => {
     const signal = listRequest.current?.signal;
-    if (!nextCursor || loading || loadingMore || !signal || signal.aborted) return;
+    if (!nextCursor || loading || loadingMore || !signal || signal.aborted)
+      return;
     setLoadingMore(true);
     setError(null);
     try {
@@ -129,7 +137,8 @@ export default function FeatureRequests() {
       });
       setNextCursor(page.nextCursor);
     } catch (e) {
-      if (!signal.aborted) setError(errorText(e, "Could not load more requests"));
+      if (!signal.aborted)
+        setError(errorText(e, "Could not load more requests"));
     } finally {
       if (!signal.aborted) setLoadingMore(false);
     }
@@ -150,177 +159,170 @@ export default function FeatureRequests() {
   const isFiltered = !!(search || status || category || privacy);
 
   return (
-    <Page fullWidth title="Feature Requests">
-      <div className="flex flex-col gap-3">
-        <Card padding="300">
-          <InlineStack gap="300" wrap blockAlign="end">
-            <div className="min-w-56 flex-1">
-              <TextField
-                label="Search"
-                placeholder="title or description"
-                autoComplete="off"
-                value={search}
-                onChange={setSearch}
-                clearButton
-                onClearButtonClick={() => setSearch("")}
-              />
-            </div>
-            <div className="min-w-44">
-              <Select
-                label="Status"
-                options={STATUS_FILTER_OPTIONS}
-                value={status}
-                onChange={setStatus}
-              />
-            </div>
-            <div className="min-w-44">
-              <Select
-                label="Category"
-                options={CATEGORY_FILTER_OPTIONS}
-                value={category}
-                onChange={setCategory}
-              />
-            </div>
-            <div className="min-w-44">
-              <Select
-                label="Privacy"
-                options={PRIVACY_FILTER_OPTIONS}
-                value={privacy}
-                onChange={setPrivacy}
-              />
-            </div>
-            <div className="min-w-36">
-              <Select
-                label="Sort"
-                options={SORT_OPTIONS}
-                value={sort}
-                onChange={setSort}
-              />
-            </div>
-            {isFiltered ? (
-              <Button variant="tertiary" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            ) : null}
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              New request
-            </Button>
-          </InlineStack>
-        </Card>
-
-        <Card padding="0">
-          {error ? (
-            <div style={{ padding: 12 }}>
-              <Banner tone="critical">{error}</Banner>
-            </div>
+    <Page fullWidth>
+      <SSection>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <TextField
+              type="search"
+              label="Search"
+              placeholder="title or description"
+              autoComplete="off"
+              value={search}
+              onValueChange={setSearch}
+            />
+          </div>
+          <div className="min-w-44">
+            <Select
+              label="Status"
+              options={STATUS_FILTER_OPTIONS}
+              value={status}
+              onValueChange={setStatus}
+            />
+          </div>
+          <div className="min-w-44">
+            <Select
+              label="Category"
+              options={CATEGORY_FILTER_OPTIONS}
+              value={category}
+              onValueChange={setCategory}
+            />
+          </div>
+          <div className="min-w-44">
+            <Select
+              label="Privacy"
+              options={PRIVACY_FILTER_OPTIONS}
+              value={privacy}
+              onValueChange={setPrivacy}
+            />
+          </div>
+          <div className="min-w-36">
+            <Select
+              label="Sort"
+              options={SORT_OPTIONS}
+              value={sort}
+              onValueChange={setSort}
+            />
+          </div>
+          {isFiltered ? (
+            <SButton variant="tertiary" onClick={clearFilters}>
+              Clear filters
+            </SButton>
           ) : null}
+          <SButton variant="primary" onClick={() => setCreating(true)}>
+            New request
+          </SButton>
+        </div>
+      </SSection>
 
-          <IndexTable
-            resourceName={{
-              singular: "feature request",
-              plural: "feature requests",
-            }}
-            itemCount={rows.length}
-            selectable={false}
-            loading={loading}
-            headings={[
-              { title: "Request" },
-              { title: "Status" },
-              { title: "Votes", alignment: "end" },
-              { title: "Comments", alignment: "end" },
-              { title: "Created by" },
-              { title: "Created" },
-            ]}
-          >
-            {rows.map((row, i) => (
-              <IndexTable.Row
-                id={row.id}
-                key={row.id}
-                position={i}
-                onClick={() => setOpenId(row.id)}
-              >
-                <IndexTable.Cell>
-                  <div style={{ maxWidth: 360, whiteSpace: "normal" }}>
-                    <InlineStack gap="200" blockAlign="center">
-                      <Text as="span" variant="bodySm" fontWeight="medium">
-                        {row.title}
-                      </Text>
-                      {row.privacy !== "ALL" ? (
-                        <Badge tone={row.privacy === "ADMIN_ONLY" ? "critical" : "info"}>
-                          {PRIVACY_LABELS[row.privacy]}
-                        </Badge>
+      <SSection padding="none">
+        {error ? (
+          <div className="p-3">
+            <SBanner tone="critical">{error}</SBanner>
+          </div>
+        ) : null}
+
+        {/* min-h while loading: s-table centres its spinner on itself, so a table with no rows
+            would draw it on top of the column headers. */}
+        <div className={loading ? "min-h-60" : undefined}>
+          <STable loading={loading}>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Request</STableHeader>
+              <STableHeader listSlot="inline">Status</STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Votes
+              </STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Comments
+              </STableHeader>
+              <STableHeader listSlot="labeled">Created by</STableHeader>
+              <STableHeader listSlot="labeled">Created</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {rows.map((row) => {
+                // The row passes its click on to the title's link, which is also what keyboard
+                // users tab to.
+                const linkId = `feature-request-${row.id}`;
+                return (
+                  <STableRow key={row.id} clickDelegate={linkId}>
+                    <STableCell>
+                      <div className="max-w-[360px] whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <SLink id={linkId} onClick={() => setOpenId(row.id)}>
+                            {row.title}
+                          </SLink>
+                          {row.privacy !== "ALL" ? (
+                            <SBadge
+                              tone={
+                                row.privacy === "ADMIN_ONLY"
+                                  ? "critical"
+                                  : "info"
+                              }
+                            >
+                              {PRIVACY_LABELS[row.privacy]}
+                            </SBadge>
+                          ) : null}
+                        </div>
+                        <SText color="subdued">
+                          {categoryLabel(row.category)}
+                        </SText>
+                      </div>
+                    </STableCell>
+                    <STableCell>
+                      <SBadge tone={badgeTone(row.status)}>
+                        {statusLabel(row.status)}
+                      </SBadge>
+                    </STableCell>
+                    <STableCell>{row.vote_count}</STableCell>
+                    <STableCell>{row.comment_count}</STableCell>
+                    <STableCell>
+                      {row.is_team ? <SBadge tone="info">Team</SBadge> : null}
+                      {storeLabel(row.store) ? (
+                        <div>
+                          <SText fontWeight="medium">
+                            {storeLabel(row.store)}
+                          </SText>
+                        </div>
                       ) : null}
-                    </InlineStack>
-                    <Text as="span" variant="bodyXs" tone="subdued">
-                      {categoryLabel(row.category)}
-                    </Text>
-                  </div>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <Badge tone={badgeTone(row.status)}>
-                    {statusLabel(row.status)}
-                  </Badge>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <Text as="span" variant="bodySm" alignment="end" numeric>
-                    {row.vote_count}
-                  </Text>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <Text as="span" variant="bodySm" alignment="end" numeric>
-                    {row.comment_count}
-                  </Text>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  {row.is_team ? <Badge tone="info">Team</Badge> : null}
-                  {storeLabel(row.store) ? (
-                    <div>
-                      <Text as="span" variant="bodySm" fontWeight="medium">
-                        {storeLabel(row.store)}
-                      </Text>
-                    </div>
-                  ) : null}
-                  {userLabel(row.user) ? (
-                    <div>
-                      <Text as="span" variant="bodyXs" tone="subdued">
-                        {userLabel(row.user)}
-                      </Text>
-                    </div>
-                  ) : null}
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <Text as="span" variant="bodySm">
-                    {formatDate(row.created_at)}
-                  </Text>
-                </IndexTable.Cell>
-              </IndexTable.Row>
-            ))}
-          </IndexTable>
+                      {userLabel(row.user) ? (
+                        <div>
+                          <SText color="subdued">{userLabel(row.user)}</SText>
+                        </div>
+                      ) : null}
+                    </STableCell>
+                    <STableCell>{formatDate(row.created_at)}</STableCell>
+                  </STableRow>
+                );
+              })}
+            </STableBody>
+          </STable>
+        </div>
 
-          {!loading && rows.length === 0 ? (
-            <div style={{ padding: 24, textAlign: "center" }}>
-              <Text as="p" tone="subdued">
-                {isFiltered
-                  ? "No requests match these filters."
-                  : "No feature requests yet."}
-              </Text>
-            </div>
-          ) : null}
+        {!loading && rows.length === 0 ? (
+          <div className="flex justify-center p-6">
+            <SParagraph color="subdued">
+              {isFiltered
+                ? "No requests match these filters."
+                : "No feature requests yet."}
+            </SParagraph>
+          </div>
+        ) : null}
 
-          {nextCursor ? (
-            <div className="flex justify-center p-3">
-              <Button onClick={loadMore} loading={loadingMore}>
-                Load more
-              </Button>
-            </div>
-          ) : null}
-        </Card>
-      </div>
+        {nextCursor ? (
+          <div className="flex justify-center p-3">
+            <SButton onClick={loadMore} loading={loadingMore}>
+              Load more
+            </SButton>
+          </div>
+        ) : null}
+      </SSection>
 
       <FeatureRequestDetailModal
         key={openId}
         id={openId}
-        onClose={() => setOpenId((current) => (current === openId ? null : current))}
+        onClose={() =>
+          setOpenId((current) => (current === openId ? null : current))
+        }
         onChanged={reload}
       />
 

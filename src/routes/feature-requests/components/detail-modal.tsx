@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
   Collapsible,
-  InlineStack,
+  IconButton,
   Modal,
+  SBadge,
+  SBanner,
+  SButton,
+  SDivider,
+  SHeading,
+  SIcon,
+  SParagraph,
+  SSpinner,
+  SStack,
+  SText,
+  STooltip,
   Select,
-  Spinner,
-  Text,
   TextField,
-  Tooltip,
-} from "@shopify/polaris";
-import { DeleteIcon } from "@shopify/polaris-icons";
+} from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 import {
   CATEGORY_SELECT_OPTIONS,
@@ -69,24 +72,6 @@ const changedFields = (row: AdminFeatureRequest, form: EditForm) => {
 
 const VISIBLE_COMMENTS = 5;
 
-const STATUS_DOT: Record<FeatureRequestStatus, string> = {
-  UNDER_REVIEW: "#8a8a8a",
-  PLANNED: "#e08a00",
-  IN_PROGRESS: "#005bd3",
-  SHIPPED: "#29845a",
-};
-
-const STATUS_OPTIONS = STATUS_SELECT_OPTIONS.map((option) => ({
-  ...option,
-  prefix: (
-    <span
-      aria-hidden="true"
-      className="block h-2 w-2 rounded-full"
-      style={{ background: STATUS_DOT[option.value] }}
-    />
-  ),
-}));
-
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -100,13 +85,24 @@ const commentAuthor = (comment: AdminFeatureRequestComment) =>
     ? TEAM_AUTHOR
     : (userLabel(comment.user) ?? storeLabel(comment.store) ?? "Merchant");
 
+/** Subdued text with a tooltip; `interestFor` finds the tooltip by id, so each needs its own. */
+const TextWithTip = ({ children, tip }: { children: string; tip: string }) => {
+  const tipId = `tip-${useId().replace(/:/g, "")}`;
+  return (
+    <>
+      <SText color="subdued" fontSize="small" interestFor={tipId}>
+        {children}
+      </SText>
+      <STooltip id={tipId}>{tip}</STooltip>
+    </>
+  );
+};
+
 const StoreChip = ({ store }: { store: AdminStoreSummary | null }) =>
   storeLabel(store) ? (
-    <Tooltip content={store?.domain}>
-      <span className="rounded-md bg-[#f1f1f1] px-1.5 py-0.5 text-xs text-[#616161]">
-        {storeLabel(store)}
-      </span>
-    </Tooltip>
+    <span className="rounded-pui-badge bg-pui-hover px-1.5 py-0.5">
+      <TextWithTip tip={store.domain}>{storeLabel(store)}</TextWithTip>
+    </span>
   ) : null;
 
 const DetailRow = ({
@@ -117,19 +113,11 @@ const DetailRow = ({
   children: ReactNode;
 }) => (
   <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-2">
-    <Text as="span" variant="bodySm" tone="subdued">
-      {label}
-    </Text>
+    <SText color="subdued">{label}</SText>
     <div className="min-w-0 break-words">
-      <Text as="span" variant="bodySm" fontWeight="semibold">
-        {children}
-      </Text>
+      <SText fontWeight="semibold">{children}</SText>
     </div>
   </div>
-);
-
-const Divider = () => (
-  <div className="border-0 border-t border-solid border-[#e3e3e3]" />
 );
 
 /** Edit, moderate and reply to one request. Opens when `id` is set. */
@@ -294,260 +282,245 @@ export function FeatureRequestDetailModal({
   return (
     <Modal open={!!id} onClose={onClose} size="large" title="Feature request">
       {error ? (
-        <Modal.Section>
-          <Banner tone="critical">{error}</Banner>
-        </Modal.Section>
+        <div className="pb-4">
+          <SBanner tone="critical">{error}</SBanner>
+        </div>
       ) : null}
 
       {loading || !detail || !form ? (
-        <Modal.Section>
-          <div
-            className="flex justify-center"
-            style={{ minHeight: 240, alignItems: "center" }}
-          >
-            {loading ? <Spinner size="large" /> : null}
-          </div>
-        </Modal.Section>
+        <div className="flex min-h-60 items-center justify-center">
+          {loading ? (
+            <SSpinner size="large" accessibilityLabel="Loading" />
+          ) : null}
+        </div>
       ) : (
-        <>
-          <Modal.Section flush>
-            <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px]">
-              <div className="flex min-w-0 flex-col gap-4 p-4">
-                <TextField
-                  label="Title"
-                  autoComplete="off"
-                  maxLength={120}
-                  value={form.title}
-                  onChange={(title) => setForm({ ...form, title })}
-                />
-                <TextField
-                  label="Description"
-                  autoComplete="off"
-                  multiline={4}
-                  maxLength={2000}
-                  value={form.description}
-                  onChange={(description) => setForm({ ...form, description })}
-                />
-                {detail.attachments.length > 0 ? (
+        // Cancels s-modal's own body padding (20px sides, 16px bottom), so the footer below
+        // reaches the modal's edges.
+        <div className="-mx-5 -mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_260px]">
+            <div className="flex min-w-0 flex-col gap-4 px-5 pb-4">
+              <TextField
+                label="Title"
+                autoComplete="off"
+                maxLength={120}
+                value={form.title}
+                onValueChange={(title) => setForm({ ...form, title })}
+              />
+              <TextField
+                label="Description"
+                autoComplete="off"
+                multiline={4}
+                maxLength={2000}
+                value={form.description}
+                onValueChange={(description) =>
+                  setForm({ ...form, description })
+                }
+              />
+              {detail.attachments.length > 0 ? (
+                <div>
+                  <SParagraph>Attachments</SParagraph>
+                  <AttachmentGallery urls={detail.attachments} />
+                </div>
+              ) : null}
+
+              <SDivider />
+
+              <SStack gap="small">
+                <SStack direction="inline" gap="small-200" alignItems="center">
+                  <SHeading>Conversation</SHeading>
+                  <SBadge>{String(detail.comment_count)}</SBadge>
+                </SStack>
+
+                {hiddenCount > 0 ? (
                   <div>
-                    <Text as="p">Attachments</Text>
-                    <AttachmentGallery urls={detail.attachments} />
+                    <SButton
+                      variant="tertiary"
+                      icon="chevron-up"
+                      onClick={() => setShowAllComments(true)}
+                    >
+                      {`Show ${hiddenCount} earlier ${hiddenCount === 1 ? "comment" : "comments"}`}
+                    </SButton>
                   </div>
                 ) : null}
 
-                <Divider />
-
-                <BlockStack gap="300">
-                  <InlineStack gap="200" blockAlign="center">
-                    <Text as="h3" variant="headingSm">
-                      Conversation
-                    </Text>
-                    <span className="rounded-full bg-[#f1f1f1] px-2 py-0.5 text-xs font-medium text-[#616161]">
-                      {detail.comment_count}
-                    </span>
-                  </InlineStack>
-
-                  {hiddenCount > 0 ? (
-                    <div>
-                      <Button
-                        variant="plain"
-                        disclosure="up"
-                        onClick={() => setShowAllComments(true)}
-                      >
-                        {`Show ${hiddenCount} earlier ${hiddenCount === 1 ? "comment" : "comments"}`}
-                      </Button>
-                    </div>
-                  ) : null}
-
-                  {detail.comments.length === 0 ? (
-                    <Text as="p" tone="subdued">
-                      No comments yet.
-                    </Text>
-                  ) : (
-                    <div className="flex flex-col gap-4">
-                      {visibleComments.map((comment) => (
-                        <CommentBubble
-                          key={comment.id}
-                          avatarText={initials(commentAuthor(comment))}
-                          isTeam={comment.is_team}
-                          body={comment.body}
-                          attachments={comment.attachments}
-                          dimmed={comment.deleted}
-                          header={
-                            <>
-                              <Text
-                                as="span"
-                                variant="bodySm"
-                                fontWeight="semibold"
-                              >
-                                {commentAuthor(comment)}
-                              </Text>
-                              {comment.is_team ? (
-                                <Badge tone="info">Team</Badge>
-                              ) : (
-                                <StoreChip store={comment.store} />
-                              )}
-                              {comment.deleted ? <Badge>Deleted</Badge> : null}
-                              <Tooltip content={formatDate(comment.created_at)}>
-                                <Text as="span" variant="bodyXs" tone="subdued">
-                                  {timeAgo(comment.created_at)}
-                                </Text>
-                              </Tooltip>
-                            </>
-                          }
-                          actions={
-                            comment.deleted ? null : (
-                              <Tooltip content="Delete comment">
-                                <Button
-                                  variant="tertiary"
-                                  tone="critical"
-                                  icon={DeleteIcon}
-                                  accessibilityLabel="Delete comment"
-                                  loading={removingCommentId === comment.id}
-                                  disabled={busy}
-                                  onClick={() => removeComment(comment.id)}
-                                />
-                              </Tooltip>
-                            )
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="rounded-lg border border-solid border-[#8a8a8a] bg-white">
-                    <TextField
-                      label={`Reply as the ${TEAM_AUTHOR}`}
-                      labelHidden
-                      variant="borderless"
-                      placeholder="Write a reply..."
-                      autoComplete="off"
-                      multiline={3}
-                      maxLength={1000}
-                      value={reply}
-                      onChange={setReply}
-                    />
-                    <div className="flex justify-end p-2">
-                      <Button
-                        onClick={postReply}
-                        loading={posting}
-                        disabled={!reply.trim() || busy}
-                      >
-                        Post reply
-                      </Button>
-                    </div>
+                {detail.comments.length === 0 ? (
+                  <SParagraph color="subdued">No comments yet.</SParagraph>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {visibleComments.map((comment) => (
+                      <CommentBubble
+                        key={comment.id}
+                        avatarText={initials(commentAuthor(comment))}
+                        isTeam={comment.is_team}
+                        body={comment.body}
+                        attachments={comment.attachments}
+                        dimmed={comment.deleted}
+                        header={
+                          <>
+                            <SText fontWeight="semibold">
+                              {commentAuthor(comment)}
+                            </SText>
+                            {comment.is_team ? (
+                              <SBadge tone="info">Team</SBadge>
+                            ) : (
+                              <StoreChip store={comment.store} />
+                            )}
+                            {comment.deleted ? <SBadge>Deleted</SBadge> : null}
+                            <TextWithTip tip={formatDate(comment.created_at)}>
+                              {timeAgo(comment.created_at)}
+                            </TextWithTip>
+                          </>
+                        }
+                        actions={
+                          comment.deleted ? null : (
+                            <IconButton
+                              variant="tertiary"
+                              tone="critical"
+                              icon="delete"
+                              label="Delete comment"
+                              loading={removingCommentId === comment.id}
+                              disabled={busy}
+                              onClick={() => removeComment(comment.id)}
+                            />
+                          )
+                        }
+                      />
+                    ))}
                   </div>
-                </BlockStack>
-              </div>
+                )}
 
-              <div className="flex flex-col gap-4 border-0 border-t border-solid border-[#e3e3e3] p-4 md:border-l md:border-t-0">
-                <Select
-                  label="Status"
-                  options={STATUS_OPTIONS}
-                  value={form.status}
-                  onChange={(status) =>
-                    setForm({ ...form, status: status as FeatureRequestStatus })
-                  }
+                <TextField
+                  label={`Reply as the ${TEAM_AUTHOR}`}
+                  labelHidden
+                  placeholder="Write a reply..."
+                  autoComplete="off"
+                  multiline={3}
+                  maxLength={1000}
+                  value={reply}
+                  onValueChange={setReply}
                 />
-                <Select
-                  label="Category"
-                  options={CATEGORY_SELECT_OPTIONS}
-                  value={form.category}
-                  onChange={(category) =>
-                    setForm({
-                      ...form,
-                      category: category as FeatureRequestCategory,
-                    })
-                  }
-                />
-
-                <Divider />
-
-                <Select
-                  label="Privacy"
-                  options={PRIVACY_SELECT_OPTIONS.filter(
-                    ({ value }) => value !== "REQUEST_OWNER_ONLY" || detail.store !== null,
-                  )}
-                  value={form.privacy}
-                  onChange={(privacy) =>
-                    setForm({ ...form, privacy: privacy as FeatureRequestPrivacy })
-                  }
-                  disabled={saving}
-                  helpText={
-                    form.privacy === "ALL" && detail.privacy !== "ALL"
-                      ? "Every store will be able to read this request and its existing comments."
-                      : form.privacy === "REQUEST_OWNER_ONLY"
-                        ? "The submitting store and ShipGuard admins can read this request and its comments."
-                        : undefined
-                  }
-                />
-
-                <Divider />
-
-                <BlockStack gap="200">
-                  <Text as="h3" variant="headingSm">
-                    Details
-                  </Text>
-                  <DetailRow label="Store">
-                    {detail.is_team
-                      ? TEAM_AUTHOR
-                      : (storeLabel(detail.store) ?? "—")}
-                  </DetailRow>
-                  <DetailRow label="Submitted by">
-                    {userLabel(detail.user) ?? "—"}
-                  </DetailRow>
-                  <DetailRow label="Votes">
-                    {detail.vote_count > 0 ? (
-                      <Button
-                        variant="plain"
-                        disclosure={votersOpen ? "up" : "down"}
-                        ariaExpanded={votersOpen}
-                        ariaControls="feature-request-voters"
-                        onClick={() => setVotersOpen((open) => !open)}
-                      >
-                        {String(detail.vote_count)}
-                      </Button>
-                    ) : (
-                      "0"
-                    )}
-                  </DetailRow>
-                  <Collapsible id="feature-request-voters" open={votersOpen}>
-                    <div className="flex flex-col gap-2 rounded-lg bg-[#f7f7f7] p-2">
-                      {detail.votes.map((vote) => (
-                        <div key={vote.id} className="flex flex-col">
-                          <Text
-                            as="span"
-                            variant="bodySm"
-                            fontWeight="semibold"
-                          >
-                            {storeLabel(vote.store) ?? "Unknown store"}
-                          </Text>
-                          <Text as="span" variant="bodyXs" tone="subdued">
-                            {`${userLabel(vote.user) ?? "—"} · ${formatDate(vote.created_at)}`}
-                          </Text>
-                        </div>
-                      ))}
-                    </div>
-                  </Collapsible>
-                  <DetailRow label="Comments">{detail.comment_count}</DetailRow>
-                  <DetailRow label="Created">
-                    {formatDate(detail.created_at)}
-                  </DetailRow>
-                  <DetailRow label="Status changed">
-                    {formatDate(detail.status_changed_at)}
-                  </DetailRow>
-                </BlockStack>
-              </div>
+                <div className="flex justify-end">
+                  <SButton
+                    onClick={postReply}
+                    loading={posting}
+                    disabled={!reply.trim() || busy}
+                  >
+                    Post reply
+                  </SButton>
+                </div>
+              </SStack>
             </div>
-          </Modal.Section>
 
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-0 border-t border-solid border-[#e3e3e3] bg-white px-4 py-3">
+            <div className="flex min-w-0 flex-col gap-4 border-t border-pui-border-subdued px-5 pb-4 pt-4 md:border-l md:border-t-0 md:pt-0">
+              <Select
+                label="Status"
+                options={STATUS_SELECT_OPTIONS}
+                value={form.status}
+                onValueChange={(status) =>
+                  setForm({ ...form, status: status as FeatureRequestStatus })
+                }
+              />
+              <Select
+                label="Category"
+                options={CATEGORY_SELECT_OPTIONS}
+                value={form.category}
+                onValueChange={(category) =>
+                  setForm({
+                    ...form,
+                    category: category as FeatureRequestCategory,
+                  })
+                }
+              />
+
+              <SDivider />
+
+              <Select
+                label="Privacy"
+                options={PRIVACY_SELECT_OPTIONS.filter(
+                  ({ value }) =>
+                    value !== "REQUEST_OWNER_ONLY" || detail.store !== null,
+                )}
+                value={form.privacy}
+                onValueChange={(privacy) =>
+                  setForm({
+                    ...form,
+                    privacy: privacy as FeatureRequestPrivacy,
+                  })
+                }
+                disabled={saving}
+                helpText={
+                  form.privacy === "ALL" && detail.privacy !== "ALL"
+                    ? "Every store will be able to read this request and its existing comments."
+                    : form.privacy === "REQUEST_OWNER_ONLY"
+                      ? "The submitting store and ShipGuard admins can read this request and its comments."
+                      : undefined
+                }
+              />
+
+              <SDivider />
+
+              <SStack gap="small-200">
+                <SHeading>Details</SHeading>
+                <DetailRow label="Store">
+                  {detail.is_team
+                    ? TEAM_AUTHOR
+                    : (storeLabel(detail.store) ?? "—")}
+                </DetailRow>
+                <DetailRow label="Submitted by">
+                  {userLabel(detail.user) ?? "—"}
+                </DetailRow>
+                <DetailRow label="Votes">
+                  {detail.vote_count > 0 ? (
+                    // A plain button: s-button cannot say whether its section is expanded.
+                    <button
+                      type="button"
+                      aria-expanded={votersOpen}
+                      aria-controls="feature-request-voters"
+                      onClick={() => setVotersOpen((open) => !open)}
+                      className="inline-flex items-center gap-0.5 rounded-pui-badge text-pui-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pui-focus"
+                    >
+                      {detail.vote_count}
+                      <SIcon
+                        type={votersOpen ? "chevron-up" : "chevron-down"}
+                        size="small"
+                      />
+                    </button>
+                  ) : (
+                    "0"
+                  )}
+                </DetailRow>
+                <Collapsible id="feature-request-voters" open={votersOpen}>
+                  <div className="flex flex-col gap-2 rounded-pui-control bg-pui-surface-subdued p-2">
+                    {detail.votes.map((vote) => (
+                      <div key={vote.id} className="flex flex-col">
+                        <SText fontWeight="semibold">
+                          {storeLabel(vote.store) ?? "Unknown store"}
+                        </SText>
+                        <SText color="subdued" fontSize="small">
+                          {`${userLabel(vote.user) ?? "—"} · ${formatDate(vote.created_at)}`}
+                        </SText>
+                      </div>
+                    ))}
+                  </div>
+                </Collapsible>
+                <DetailRow label="Comments">{detail.comment_count}</DetailRow>
+                <DetailRow label="Created">
+                  {formatDate(detail.created_at)}
+                </DetailRow>
+                <DetailRow label="Status changed">
+                  {formatDate(detail.status_changed_at)}
+                </DetailRow>
+              </SStack>
+            </div>
+          </div>
+
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-pui-border-subdued bg-pui-surface px-5 py-3">
             {confirmDelete ? (
-              <InlineStack gap="200" blockAlign="center">
-                <Text as="span" variant="bodySm" tone="critical">
+              <div className="flex flex-wrap items-center gap-2">
+                <SText tone="critical">
                   Delete with all votes and comments?
-                </Text>
-                <Button
+                </SText>
+                <SButton
                   variant="primary"
                   tone="critical"
                   onClick={remove}
@@ -555,50 +528,42 @@ export function FeatureRequestDetailModal({
                   disabled={busy}
                 >
                   Yes, delete
-                </Button>
-                <Button
+                </SButton>
+                <SButton
                   onClick={() => setConfirmDelete(false)}
                   disabled={saving}
                 >
                   Cancel
-                </Button>
-              </InlineStack>
+                </SButton>
+              </div>
             ) : (
-              <Button
-                variant="plain"
+              <SButton
+                variant="tertiary"
                 tone="critical"
-                icon={DeleteIcon}
+                icon="delete"
                 onClick={() => setConfirmDelete(true)}
                 disabled={busy}
               >
                 Delete request
-              </Button>
+              </SButton>
             )}
 
-            <InlineStack gap="300" blockAlign="center">
-              {dirty ? (
-                <span className="flex items-center gap-1.5 text-xs text-[#616161]">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#e08a00]"
-                  />
-                  Unsaved changes
-                </span>
-              ) : null}
-              <Button onClick={discard} disabled={!dirty || saving}>
+            <div className="flex flex-wrap items-center gap-3">
+              {dirty ? <SBadge tone="caution">Unsaved changes</SBadge> : null}
+              <SButton onClick={discard} disabled={!dirty || saving}>
                 Discard
-              </Button>
-              <Button
+              </SButton>
+              <SButton
                 variant="primary"
                 onClick={save}
                 loading={saving}
                 disabled={!canSave || busy}
               >
                 Save changes
-              </Button>
-            </InlineStack>
+              </SButton>
+            </div>
           </div>
-        </>
+        </div>
       )}
     </Modal>
   );

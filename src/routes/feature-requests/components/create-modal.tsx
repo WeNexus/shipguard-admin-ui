@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Banner, BlockStack, Modal, Select, TextField } from "@shopify/polaris";
+import {
+  Modal,
+  SBanner,
+  SStack,
+  Select,
+  TextField,
+} from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 import {
   CATEGORY_SELECT_OPTIONS,
@@ -76,33 +82,33 @@ export function CreateFeatureRequestModal({
       }}
       secondaryActions={[{ content: "Cancel", onAction: onClose }]}
     >
-      <Modal.Section>
-        <BlockStack gap="300">
-          {error ? <Banner tone="critical">{error}</Banner> : null}
-          <TextField
-            label="Title"
-            autoComplete="off"
-            maxLength={120}
-            helpText="At least 4 characters."
-            value={title}
-            onChange={setTitle}
-          />
-          <TextField
-            label="Description"
-            autoComplete="off"
-            multiline={4}
-            maxLength={2000}
-            value={description}
-            onChange={setDescription}
-          />
-          <Select
-            label="Category"
-            options={CATEGORY_SELECT_OPTIONS}
-            value={category}
-            onChange={(value) => setCategory(value as FeatureRequestCategory)}
-          />
-        </BlockStack>
-      </Modal.Section>
+      <SStack gap="base">
+        {error ? <SBanner tone="critical">{error}</SBanner> : null}
+        <TextField
+          label="Title"
+          autoComplete="off"
+          maxLength={120}
+          helpText="At least 4 characters."
+          value={title}
+          onValueChange={setTitle}
+        />
+        <TextField
+          label="Description"
+          autoComplete="off"
+          multiline={4}
+          maxLength={2000}
+          value={description}
+          onValueChange={setDescription}
+        />
+        <Select
+          label="Category"
+          options={CATEGORY_SELECT_OPTIONS}
+          value={category}
+          onValueChange={(value) =>
+            setCategory(value as FeatureRequestCategory)
+          }
+        />
+      </SStack>
     </Modal>
   );
 }
