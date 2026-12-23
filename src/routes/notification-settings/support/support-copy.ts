@@ -225,10 +225,10 @@ export function problemShort(problem: Problem): string {
 /** Badge wording/colour per state, shared by the list and the overview. */
 export const STATE_META: Record<
   VerdictState,
-  { label: string; tone: "success" | "attention" | "critical" | undefined }
+  { label: string; tone: "success" | "caution" | "critical" | undefined }
 > = {
   working: { label: "Working", tone: "success" },
-  attention: { label: "Needs attention", tone: "attention" },
+  attention: { label: "Needs attention", tone: "caution" },
   not_working: { label: "Not working", tone: "critical" },
   inactive: { label: "Uninstalled", tone: undefined },
 };

@@ -1,8 +1,20 @@
-import { Banner, BlockStack, Box, Button, Card, Text, TextField } from "@shopify/polaris";
 import { useState } from "react";
+import {
+  SBanner,
+  SBox,
+  SButton,
+  SHeading,
+  SParagraph,
+  SSection,
+  SStack,
+  TextField,
+} from "../../components/ui";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import { testFailureMessage } from "./support/support-copy";
-import { SupportMessageView, TechnicalDetails } from "./support/support-message";
+import {
+  SupportMessageView,
+  TechnicalDetails,
+} from "./support/support-message";
 import type { AdminTestEmailResult, StoreSenderDetail } from "./type";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,9 +52,11 @@ function RawResult({ result }: { result: AdminTestEmailResult }) {
     result.error && `error: ${result.error.message}`,
   ].filter(Boolean);
   return (
-    <Box background="bg-surface-secondary" borderRadius="200" padding="300">
-      <pre className="whitespace-pre-wrap break-all font-mono text-xs">{lines.join("\n")}</pre>
-    </Box>
+    <SBox background="subdued" borderRadius="base" padding="small">
+      <pre className="whitespace-pre-wrap break-all font-mono text-xs">
+        {lines.join("\n")}
+      </pre>
+    </SBox>
   );
 }
 
@@ -85,30 +99,32 @@ export default function TestEmailCard({
         onResult(res);
       })
       .catch((err) =>
-        setError(err instanceof ApiError ? err.message : "The request could not be sent."),
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "The request could not be sent.",
+        ),
       )
       .finally(() => setSending(false));
   };
 
   return (
-    <Card>
-      <BlockStack gap="300">
-        <BlockStack gap="100">
-          <Text as="h3" variant="headingMd">
-            Send a test email
-          </Text>
-          <Text as="p" tone="subdued">
-            Sends a real email the same way this store sends to its customers. Use your own email
-            address.
-          </Text>
-        </BlockStack>
+    <SSection>
+      <SStack gap="small">
+        <SStack gap="small-400">
+          <SHeading>Send a test email</SHeading>
+          <SParagraph color="subdued">
+            Sends a real email the same way this store sends to its customers.
+            Use your own email address.
+          </SParagraph>
+        </SStack>
         <div className="sm:flex gap-2 items-end">
           <div className="w-full">
             <TextField
               label="Send to"
               type="email"
               value={to}
-              onChange={setTo}
+              onValueChange={setTo}
               placeholder="you@example.com"
               autoComplete="email"
             />
@@ -117,33 +133,39 @@ export default function TestEmailCard({
             <TextField
               label="Subject (optional)"
               value={subject}
-              onChange={setSubject}
+              onValueChange={setSubject}
               placeholder="ShipGuard test email"
               autoComplete="off"
             />
           </div>
           <div className="mt-2 sm:mt-0">
-            <Button variant="primary" onClick={send} loading={sending} disabled={!valid}>
+            <SButton
+              variant="primary"
+              onClick={send}
+              loading={sending}
+              disabled={!valid}
+            >
               Send test
-            </Button>
+            </SButton>
           </div>
         </div>
 
-        {error && <Banner tone="critical">{error}</Banner>}
+        {error && <SBanner tone="critical">{error}</SBanner>}
 
         {result?.success && (
-          <Banner tone="success" title="The test email was sent">
-            <p>
-              Check the inbox <b>and the spam folder</b> of {recipient}. If it landed in spam, the
-              store's emails work but may land in spam for customers too.
-            </p>
-          </Banner>
+          <SBanner tone="success" heading="The test email was sent">
+            <SParagraph>
+              Check the inbox <b>and the spam folder</b> of {recipient}. If it
+              landed in spam, the store's emails work but may land in spam for
+              customers too.
+            </SParagraph>
+          </SBanner>
         )}
 
         {result && !result.success && (
-          <Banner tone="critical" title="The test email was NOT sent">
+          <SBanner tone="critical" heading="The test email was NOT sent">
             <SupportMessageView message={testFailureMessage(result, detail)} />
-          </Banner>
+          </SBanner>
         )}
 
         {result && (
@@ -151,7 +173,7 @@ export default function TestEmailCard({
             <RawResult result={result} />
           </TechnicalDetails>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 }

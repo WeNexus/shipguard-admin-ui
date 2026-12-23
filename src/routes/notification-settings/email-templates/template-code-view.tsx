@@ -1,7 +1,7 @@
-import { Box, Card, TextField } from "@shopify/polaris";
 import { liquid } from "@codemirror/lang-liquid";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
+import { SStack, SText, TextField } from "../../../components/ui";
 
 // Same wrapping the merchant editor uses: email HTML has long lines, and the editor sits in a column
 // beside the variables card, so sideways scrolling would hide the end of nearly every line.
@@ -19,20 +19,35 @@ const EXTENSIONS = [
  * The merchant's "Edit Code" view (textEditor.tsx), read-only. Default export so it can be
  * lazy-loaded — CodeMirror's Liquid/HTML grammar is only needed once someone opens the code.
  */
-export default function TemplateCodeView({ subject, body }: { subject: string; body: string }) {
+export default function TemplateCodeView({
+  subject,
+  body,
+}: {
+  subject: string;
+  body: string;
+}) {
   return (
-    <Card padding="100">
-      <div className="w-full sm:p-2">
-        <Box paddingBlockStart="200" paddingBlockEnd="200">
-          <TextField label="Email Subject" value={subject} autoComplete="off" disabled />
-        </Box>
-        <div className="mt-5">
-          <h1 className="my-1">Email Body (HTML)</h1>
-          <div className="border border-gray-300 rounded overflow-hidden">
-            <CodeMirror value={body} extensions={EXTENSIONS} editable={false} readOnly />
-          </div>
+    <SStack gap="base">
+      <TextField
+        label="Email Subject"
+        value={subject}
+        autoComplete="off"
+        disabled
+      />
+      <SStack gap="small-400">
+        <SText>Email Body (HTML)</SText>
+        <div className="border border-pui-border rounded-pui-control overflow-hidden">
+          {/* `root`: the editor mounts inside `s-*` elements, and without it CodeMirror can put
+              its styles into one of their shadow roots, leaving the code unstyled. */}
+          <CodeMirror
+            value={body}
+            extensions={EXTENSIONS}
+            root={document}
+            editable={false}
+            readOnly
+          />
         </div>
-      </div>
-    </Card>
+      </SStack>
+    </SStack>
   );
 }

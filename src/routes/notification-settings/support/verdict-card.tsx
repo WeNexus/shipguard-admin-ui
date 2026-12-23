@@ -1,19 +1,49 @@
-import { BlockStack, Card, Divider, Icon, Text } from "@shopify/polaris";
 import {
-  AlertTriangleIcon,
-  CheckCircleIcon,
-  MinusCircleIcon,
-  XCircleIcon,
-} from "@shopify/polaris-icons";
-import type { AdminTestEmailResult, StoreSenderDetail, Verdict, VerdictState } from "../type";
+  SDivider,
+  SHeading,
+  SIcon,
+  SParagraph,
+  SSection,
+  SStack,
+  type IconType,
+} from "../../../components/ui";
+import type {
+  AdminTestEmailResult,
+  StoreSenderDetail,
+  Verdict,
+  VerdictState,
+} from "../type";
 import { problemMessage, senderLine, verdictHeadline } from "./support-copy";
 import { SupportMessageView } from "./support-message";
 
-const LOOK: Record<VerdictState, { icon: typeof CheckCircleIcon; ring: string; tone: "success" | "caution" | "critical" | "subdued" }> = {
-  working: { icon: CheckCircleIcon, ring: "bg-green-50 border-green-300", tone: "success" },
-  attention: { icon: AlertTriangleIcon, ring: "bg-yellow-50 border-yellow-300", tone: "caution" },
-  not_working: { icon: XCircleIcon, ring: "bg-red-50 border-red-300", tone: "critical" },
-  inactive: { icon: MinusCircleIcon, ring: "bg-gray-50 border-gray-300", tone: "subdued" },
+const LOOK: Record<
+  VerdictState,
+  {
+    icon: IconType;
+    ring: string;
+    /** Left out for the grey icon: `s-icon` has no subdued tone, it is a colour. */
+    tone?: "success" | "caution" | "critical";
+  }
+> = {
+  working: {
+    icon: "check-circle",
+    ring: "bg-green-50 border-green-300",
+    tone: "success",
+  },
+  attention: {
+    icon: "alert-triangle",
+    ring: "bg-yellow-50 border-yellow-300",
+    tone: "caution",
+  },
+  not_working: {
+    icon: "x-circle",
+    ring: "bg-red-50 border-red-300",
+    tone: "critical",
+  },
+  inactive: {
+    icon: "minus-circle",
+    ring: "bg-pui-surface-subdued border-pui-border",
+  },
 };
 
 // Problems a passing test email disproves — the only thing that can prove a mail server works.
@@ -24,13 +54,22 @@ const PROVEN_BY_TEST = new Set(["smtp_untested", "smtp_no_login"]);
  *  - a pass clears "untested"/"no login" (the server just accepted mail, so it works);
  *  - a real send failure makes the store not working, whatever the settings looked like.
  */
-export function applyTestResult(verdict: Verdict, test: AdminTestEmailResult | null): Verdict {
+export function applyTestResult(
+  verdict: Verdict,
+  test: AdminTestEmailResult | null,
+): Verdict {
   if (!test || test.transport === null) return verdict;
-  if (!test.success) return { ...verdict, state: verdict.state === "inactive" ? "inactive" : "not_working" };
+  if (!test.success)
+    return {
+      ...verdict,
+      state: verdict.state === "inactive" ? "inactive" : "not_working",
+    };
 
   const problems = verdict.problems.filter((p) => !PROVEN_BY_TEST.has(p.code));
   const state =
-    verdict.state === "attention" && problems.length === 0 ? "working" : verdict.state;
+    verdict.state === "attention" && problems.length === 0
+      ? "working"
+      : verdict.state;
   return { state, problems };
 }
 
@@ -49,41 +88,48 @@ export default function VerdictCard({
   const testPassed = test !== null && test.transport !== null && test.success;
 
   return (
-    <Card>
-      <BlockStack gap="400">
-        <div className={`flex items-start gap-3 rounded-lg border p-4 ${look.ring}`}>
+    <SSection>
+      <SStack gap="base">
+        <div
+          className={`flex items-start gap-3 rounded-pui-control border p-4 ${look.ring}`}
+        >
           <span className="mt-0.5 shrink-0">
-            <Icon source={look.icon} tone={look.tone} />
+            <SIcon
+              type={look.icon}
+              tone={look.tone}
+              color={look.tone ? undefined : "subdued"}
+            />
           </span>
-          <BlockStack gap="100">
-            <Text as="h2" variant="headingLg">
-              {testFailed ? "Emails are NOT being sent" : verdictHeadline(verdict.state, detail)}
-            </Text>
+          <SStack gap="small-400">
+            <SHeading fontSize="large">
+              {testFailed
+                ? "Emails are NOT being sent"
+                : verdictHeadline(verdict.state, detail)}
+            </SHeading>
             {verdict.state !== "inactive" && (
-              <Text as="p" tone="subdued">
-                {senderLine(detail)}
-              </Text>
+              <SParagraph color="subdued">{senderLine(detail)}</SParagraph>
             )}
             {testFailed && (
-              <Text as="p" tone="critical">
-                The test email just failed — see the test result below for what to do.
-              </Text>
+              <SParagraph tone="critical">
+                The test email just failed — see the test result below for what
+                to do.
+              </SParagraph>
             )}
             {testPassed && (
-              <Text as="p" tone="success">
+              <SParagraph tone="success">
                 The test email you just sent went through.
-              </Text>
+              </SParagraph>
             )}
-          </BlockStack>
+          </SStack>
         </div>
 
         {verdict.problems.map((problem, i) => (
-          <BlockStack key={problem.code} gap="400">
-            {i > 0 && <Divider />}
+          <SStack key={problem.code} gap="base">
+            {i > 0 && <SDivider />}
             <SupportMessageView message={problemMessage(problem, detail)} />
-          </BlockStack>
+          </SStack>
         ))}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 }

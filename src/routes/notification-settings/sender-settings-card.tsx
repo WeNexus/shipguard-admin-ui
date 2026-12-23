@@ -1,20 +1,27 @@
-import {
-  AccountConnection,
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Card,
-  ChoiceList,
-  DataTable,
-  Divider,
-  Layout,
-  Select,
-  Tabs,
-  Text,
-  TextField,
-} from "@shopify/polaris";
 import GoogleLogo from "../../assets/Logo-google-icon-PNG.png";
+import {
+  ChoiceList,
+  SAvatar,
+  SBadge,
+  SBanner,
+  SBox,
+  SDivider,
+  Select,
+  SGrid,
+  SHeading,
+  SParagraph,
+  SSection,
+  SStack,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  Tabs,
+  TextField,
+} from "../../components/ui";
 import type { StoreSenderDetail } from "./type";
 
 /**
@@ -85,7 +92,9 @@ function SavedOrStoreDefault({
     <ReadOnlyField
       label={label}
       value={saved || fallback}
-      helpText={usingDefault ? "Store default — not saved by the merchant" : undefined}
+      helpText={
+        usingDefault ? "Store default — not saved by the merchant" : undefined
+      }
     />
   );
 }
@@ -108,9 +117,9 @@ function ReadOnlySwitch({ on, label }: { on: boolean; label: string }) {
           className={`absolute top-[2px] h-5 w-5 rounded-full bg-white shadow ${on ? "right-[2px]" : "left-[2px]"}`}
         />
       </span>
-      <Text as="span">
+      <SText>
         {label}: {on ? "on" : "off"}
-      </Text>
+      </SText>
     </div>
   );
 }
@@ -118,11 +127,9 @@ function ReadOnlySwitch({ on, label }: { on: boolean; label: string }) {
 /** The merchant's "Connection Settings" box (smtpSettings.custom.tsx), read-only. */
 export function SmtpConnectionFields({ smtp }: { smtp: Smtp }) {
   return (
-    <div className="border border-gray-400 p-4 rounded my-4">
-      <BlockStack gap="300">
-        <Text as="p" variant="headingMd">
-          Connection Settings
-        </Text>
+    <div className="border border-pui-border p-4 rounded-pui-control my-4">
+      <SStack gap="small">
+        <SHeading>Connection Settings</SHeading>
         <Select
           label="SMTP Protocol"
           options={PROTOCOL_OPTIONS}
@@ -148,7 +155,12 @@ export function SmtpConnectionFields({ smtp }: { smtp: Smtp }) {
         <ReadOnlyField label="Timeout (ms)" value={smtp.timeout} />
         <ReadOnlySwitch on={!!smtp.tlsVersion} label="Enable TLS" />
         {smtp.tlsVersion && (
-          <Select label="TLS Version" options={TLS_OPTIONS} value={smtp.tlsVersion} disabled />
+          <Select
+            label="TLS Version"
+            options={TLS_OPTIONS}
+            value={smtp.tlsVersion}
+            disabled
+          />
         )}
         <ReadOnlySwitch on={smtp.useProxy} label="Enable Proxy" />
         {smtp.useProxy && (
@@ -166,12 +178,15 @@ export function SmtpConnectionFields({ smtp }: { smtp: Smtp }) {
                 <ReadOnlyField label="Proxy User" value={smtp.proxyUsername} />
               </div>
               <div className="w-full">
-                <SecretField label="Proxy Password" saved={smtp.hasProxyPassword} />
+                <SecretField
+                  label="Proxy Password"
+                  saved={smtp.hasProxyPassword}
+                />
               </div>
             </div>
           </>
         )}
-      </BlockStack>
+      </SStack>
     </div>
   );
 }
@@ -179,17 +194,23 @@ export function SmtpConnectionFields({ smtp }: { smtp: Smtp }) {
 function GoogleAccount({ google }: { google: StoreSenderDetail["google"] }) {
   const connected = google.lookup === "ok";
   return (
-    <AccountConnection
-      accountName="Google"
-      connected={connected}
-      title={google.user?.email || "Google Account Integration"}
-      avatarUrl={google.user?.picture || GoogleLogo}
-      details={
-        connected
-          ? "The Google account is connected."
-          : "No working Google account — Gmail sends are skipped."
-      }
-    />
+    <SSection>
+      <div className="flex items-center gap-4">
+        {connected && (
+          <SAvatar src={google.user?.picture || GoogleLogo} alt="Google" />
+        )}
+        <SStack gap="small-400">
+          <SText fontWeight="semibold">
+            {google.user?.email || "Google Account Integration"}
+          </SText>
+          <SParagraph color="subdued">
+            {connected
+              ? "The Google account is connected."
+              : "No working Google account — Gmail sends are skipped."}
+          </SParagraph>
+        </SStack>
+      </div>
+    </SSection>
   );
 }
 
@@ -199,53 +220,47 @@ function CustomSender({ detail }: { detail: StoreSenderDetail }) {
   const provider = smtp?.provider === "google" ? "google" : "custom";
 
   return (
-    <Card>
-      <div className="w-full sm:p-4">
-        <Box paddingBlockEnd="200">
-          <Select label="SMTP Provider" options={PROVIDER_OPTIONS} value={provider} disabled />
-        </Box>
+    <SBox border="base" borderRadius="base" padding="base">
+      <SStack gap="base">
+        <Select
+          label="SMTP Provider"
+          options={PROVIDER_OPTIONS}
+          value={provider}
+          disabled
+        />
         {provider === "google" ? (
-          <Box paddingBlockStart="200" paddingBlockEnd="200">
-            <GoogleAccount google={detail.google} />
-          </Box>
+          <GoogleAccount google={detail.google} />
         ) : smtp ? (
           <>
-            <Box paddingBlockStart="200" paddingBlockEnd="200">
-              <ReadOnlyField label="Mail From" value={smtp.from} />
-            </Box>
+            <ReadOnlyField label="Mail From" value={smtp.from} />
             <SmtpConnectionFields smtp={smtp} />
           </>
         ) : (
-          <Text as="p" tone="critical">
-            No SMTP settings saved.
-          </Text>
+          <SParagraph tone="critical">No SMTP settings saved.</SParagraph>
         )}
-      </div>
-    </Card>
+      </SStack>
+    </SBox>
   );
 }
 
 function DefaultSender({ detail }: { detail: StoreSenderDetail }) {
   return (
-    <Layout>
-      <Layout.Section variant="oneThird">
-        <SavedOrStoreDefault
-          label="Sender name"
-          saved={detail.notification?.senderName}
-          fallback={detail.storeInfo.name}
-        />
-      </Layout.Section>
-      <Layout.Section variant="oneThird">
-        <ReadOnlyField label="Sender email" value={DEFAULT_SENDER_EMAIL} />
-      </Layout.Section>
-      <Layout.Section variant="oneThird">
-        <SavedOrStoreDefault
-          label="Reply-to"
-          saved={detail.notification?.replyTo}
-          fallback={detail.storeInfo.email}
-        />
-      </Layout.Section>
-    </Layout>
+    <SGrid
+      gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))"
+      gap="base"
+    >
+      <SavedOrStoreDefault
+        label="Sender name"
+        saved={detail.notification?.senderName}
+        fallback={detail.storeInfo.name}
+      />
+      <ReadOnlyField label="Sender email" value={DEFAULT_SENDER_EMAIL} />
+      <SavedOrStoreDefault
+        label="Reply-to"
+        saved={detail.notification?.replyTo}
+        fallback={detail.storeInfo.email}
+      />
+    </SGrid>
   );
 }
 
@@ -255,51 +270,79 @@ function DefaultSender({ detail }: { detail: StoreSenderDetail }) {
  */
 export function SenderEmailsCard({ detail }: { detail: StoreSenderDetail }) {
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Text as="h4" variant="headingMd">
-          Sender emails
-        </Text>
+    <SSection>
+      <SStack gap="small">
+        <SHeading>Sender emails</SHeading>
         {detail.senders.length === 0 ? (
-          <Text as="p" tone="subdued">
-            No sender emails added.
-          </Text>
+          <SParagraph color="subdued">No sender emails added.</SParagraph>
         ) : (
-          <DataTable
-            columnContentTypes={["text", "text", "text", "text", "text"]}
-            headings={["Email", "Sender name", "Reply-to", "Enabled", "Domain"]}
-            rows={detail.senders.map((s) => [
-              s.email,
-              s.senderName,
-              s.replyTo ?? "Same as email",
-              s.enabled ? "Yes" : "No",
-              <Badge key={s.email} tone={s.domainVerified ? "success" : "critical"}>
-                {s.domainVerified ? "Verified" : "Not verified"}
-              </Badge>,
-            ])}
-          />
+          <STable>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Email</STableHeader>
+              <STableHeader>Sender name</STableHeader>
+              <STableHeader>Reply-to</STableHeader>
+              <STableHeader>Enabled</STableHeader>
+              <STableHeader>Domain</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {detail.senders.map((s) => (
+                <STableRow key={s.email}>
+                  <STableCell>
+                    <span className="wrap-anywhere">{s.email}</span>
+                  </STableCell>
+                  <STableCell>{s.senderName}</STableCell>
+                  <STableCell>
+                    <span className="wrap-anywhere">
+                      {s.replyTo ?? "Same as email"}
+                    </span>
+                  </STableCell>
+                  <STableCell>{s.enabled ? "Yes" : "No"}</STableCell>
+                  <STableCell>
+                    <SBadge tone={s.domainVerified ? "success" : "critical"}>
+                      {s.domainVerified ? "Verified" : "Not verified"}
+                    </SBadge>
+                  </STableCell>
+                </STableRow>
+              ))}
+            </STableBody>
+          </STable>
         )}
         {detail.domains.length > 0 && (
-          <DataTable
-            columnContentTypes={["text", "text", "text", "text"]}
-            headings={["Domain", "Status", "Last checked", "Last error"]}
-            rows={detail.domains.map((d) => [
-              d.domain,
-              `${d.status}${d.dkimVerified ? " · DKIM ✓" : ""}${d.returnPathVerified ? " · Return-Path ✓" : ""}`,
-              d.lastCheckedAt ? new Date(d.lastCheckedAt).toLocaleString() : "Never",
-              d.lastError ?? "—",
-            ])}
-          />
+          <STable>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Domain</STableHeader>
+              <STableHeader>Status</STableHeader>
+              <STableHeader>Last checked</STableHeader>
+              <STableHeader>Last error</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {detail.domains.map((d) => (
+                <STableRow key={d.domain}>
+                  <STableCell>
+                    <span className="wrap-anywhere">{d.domain}</span>
+                  </STableCell>
+                  <STableCell>
+                    {`${d.status}${d.dkimVerified ? " · DKIM ✓" : ""}${d.returnPathVerified ? " · Return-Path ✓" : ""}`}
+                  </STableCell>
+                  <STableCell>
+                    {d.lastCheckedAt
+                      ? new Date(d.lastCheckedAt).toLocaleString()
+                      : "Never"}
+                  </STableCell>
+                  <STableCell>
+                    <span className="wrap-anywhere">{d.lastError ?? "—"}</span>
+                  </STableCell>
+                </STableRow>
+              ))}
+            </STableBody>
+          </STable>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 }
 
-const TABS = [
-  { id: "notify-customer", content: "Notify customer" },
-  { id: "notify-merchant", content: "Notify merchant" },
-];
+const TABS = [{ content: "Notify customer" }, { content: "Notify merchant" }];
 
 /**
  * The tab is owned by the caller: the email templates card below is filtered by the same tab,
@@ -323,69 +366,70 @@ export default function SenderSettingsCard({
   const choices = [
     {
       label: (
-        <div>
-          Use default email <span className="text-blue-800">({DEFAULT_SENDER_EMAIL})</span>
-        </div>
+        <>
+          Use default email{" "}
+          <span className="text-pui-link">({DEFAULT_SENDER_EMAIL})</span>
+        </>
       ),
       value: "DEFAULT",
     },
-    ...(legacyAllowed ? [{ label: "Use custom domain email (SMTP setup)", value: "CUSTOM" }] : []),
+    ...(legacyAllowed
+      ? [{ label: "Use custom domain email (SMTP setup)", value: "CUSTOM" }]
+      : []),
   ];
 
   return (
-    <Card>
-      <Tabs tabs={TABS} selected={selectedTab} onSelect={onSelectTab} fitted={false} />
+    <SSection>
+      <Tabs tabs={TABS} selected={selectedTab} onSelect={onSelectTab} />
       <div className="-mx-4 my-4">
-        <Divider />
+        <SDivider />
       </div>
 
       {selectedTab === 0 ? (
-        <BlockStack gap="300">
-          <Text as="h4" variant="headingMd">
-            Sender info
-          </Text>
+        <SStack gap="small">
+          <SHeading>Sender info</SHeading>
           {senderFrom === "DEFAULT" && senderEmailsActive && (
-            <Banner tone="info">
-              Emails are sent from your own sender emails. Manage them in Tracking &amp; Portal →
-              Notification.
-            </Banner>
+            <SBanner tone="info">
+              Emails are sent from your own sender emails. Manage them in
+              Tracking &amp; Portal → Notification.
+            </SBanner>
           )}
           {senderFrom === "CUSTOM" && !legacyAllowed && (
-            <Banner tone="warning">
-              Your own SMTP / Gmail sender is no longer available for this store, so emails are not
-              being sent. Choose the default email and save.
-            </Banner>
+            <SBanner tone="warning">
+              Your own SMTP / Gmail sender is no longer available for this
+              store, so emails are not being sent. Choose the default email and
+              save.
+            </SBanner>
           )}
+          {/* Only the unselected choices are disabled: Polaris hides the dot on a disabled radio, and
+              support has to see which one is on. The selected one has nothing to switch to. */}
           <ChoiceList
-            title=""
-            disabled
-            choices={choices}
+            label="Sender info"
+            labelHidden
+            choices={choices.map((choice) => ({
+              ...choice,
+              disabled: choice.value !== senderFrom,
+            }))}
             selected={[senderFrom]}
-            onChange={() => {}}
           />
           {senderFrom === "DEFAULT" ? (
             <DefaultSender detail={detail} />
           ) : legacyAllowed ? (
             <CustomSender detail={detail} />
           ) : null}
-        </BlockStack>
+        </SStack>
       ) : (
-        <BlockStack gap="300">
-          <Text as="h4" variant="headingMd">
-            Recipient info
-          </Text>
-          <Layout>
-            <Layout.Section variant="oneThird">
-              <SavedOrStoreDefault
-                label="Recipient email address"
-                saved={detail.notification?.merchantEmail}
-                fallback={detail.storeInfo.email}
-              />
-            </Layout.Section>
-            <Layout.Section variant="oneHalf"></Layout.Section>
-          </Layout>
-        </BlockStack>
+        <SStack gap="small">
+          <SHeading>Recipient info</SHeading>
+          <div className="sm:w-1/3">
+            <SavedOrStoreDefault
+              label="Recipient email address"
+              saved={detail.notification?.merchantEmail}
+              fallback={detail.storeInfo.email}
+            />
+          </div>
+        </SStack>
       )}
-    </Card>
+    </SSection>
   );
 }

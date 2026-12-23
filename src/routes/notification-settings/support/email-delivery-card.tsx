@@ -1,10 +1,25 @@
-import { BlockStack, Card, Icon, SkeletonBodyText, Text } from "@shopify/polaris";
-import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from "@shopify/polaris-icons";
-import type { EmailTemplateName, StoreEmailTemplates, StoreSenderDetail } from "../type";
+import {
+  SHeading,
+  SIcon,
+  SkeletonText,
+  SParagraph,
+  SSection,
+  SStack,
+  SText,
+} from "../../../components/ui";
+import type {
+  EmailTemplateName,
+  StoreEmailTemplates,
+  StoreSenderDetail,
+} from "../type";
 import { ADMIN_TEMPLATE } from "../type";
 import { customerEmailsBlocked, EMAIL_NAME } from "./support-copy";
 
-type Row = { name: EmailTemplateName; status: "sent" | "off" | "not_sent"; note: string };
+type Row = {
+  name: EmailTemplateName;
+  status: "sent" | "off" | "not_sent";
+  note: string;
+};
 
 const CUSTOMER_EMAILS: EmailTemplateName[] = [
   "CLAIM_REQUEST_EMAIL_FOR_CUSTOMER",
@@ -14,10 +29,10 @@ const CUSTOMER_EMAILS: EmailTemplateName[] = [
 ];
 
 const STATUS_ICON = {
-  sent: { source: CheckCircleIcon, tone: "success" as const },
-  off: { source: MinusCircleIcon, tone: "subdued" as const },
-  not_sent: { source: XCircleIcon, tone: "critical" as const },
-};
+  sent: { type: "check-circle", tone: "success" },
+  off: { type: "minus-circle", color: "subdued" },
+  not_sent: { type: "x-circle", tone: "critical" },
+} as const;
 
 /**
  * Mirrors the send-time checks in TemplatedMailService (missing → skipped, disabled → skipped) and
@@ -26,18 +41,29 @@ const STATUS_ICON = {
  */
 function rowsFor(detail: StoreSenderDetail, data: StoreEmailTemplates) {
   const byName = new Map(data.templates.map((t) => [t.name, t]));
-  const has = (code: string) => detail.verdict.problems.some((p) => p.code === code);
-  const recipient = detail.notification?.merchantEmail ?? detail.storeInfo.email;
+  const has = (code: string) =>
+    detail.verdict.problems.some((p) => p.code === code);
+  const recipient =
+    detail.notification?.merchantEmail ?? detail.storeInfo.email;
 
   const row = (name: EmailTemplateName, blocked: string | null): Row => {
     const template = byName.get(name);
-    if (!template) return { name, status: "not_sent", note: "Not working — this email is missing" };
-    if (!template.enable) return { name, status: "off", note: "Turned off by the merchant" };
+    if (!template)
+      return {
+        name,
+        status: "not_sent",
+        note: "Not working — this email is missing",
+      };
+    if (!template.enable)
+      return { name, status: "off", note: "Turned off by the merchant" };
     if (blocked) return { name, status: "not_sent", note: blocked };
     return {
       name,
       status: "sent",
-      note: name === ADMIN_TEMPLATE ? `Working properly · goes to ${recipient}` : "Working properly",
+      note:
+        name === ADMIN_TEMPLATE
+          ? `Working properly · goes to ${recipient}`
+          : "Working properly",
     };
   };
 
@@ -62,24 +88,27 @@ function rowsFor(detail: StoreSenderDetail, data: StoreEmailTemplates) {
 
 function Group({ title, rows }: { title: string; rows: Row[] }) {
   return (
-    <BlockStack gap="200">
-      <Text as="h4" variant="headingSm">
-        {title}
-      </Text>
-      <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
+    <SStack gap="small-200">
+      <SText fontWeight="semibold">{title}</SText>
+      <ul className="divide-y divide-pui-border-subdued rounded-pui-control border border-pui-border">
         {rows.map((r) => (
-          <li key={r.name} className="flex items-center justify-between gap-3 px-3 py-2">
+          <li
+            key={r.name}
+            className="flex items-center justify-between gap-3 px-3 py-2"
+          >
             <span className="flex items-center gap-2">
-              <Icon {...STATUS_ICON[r.status]} />
-              <Text as="span">{EMAIL_NAME[r.name]}</Text>
+              <SIcon {...STATUS_ICON[r.status]} />
+              <SText>{EMAIL_NAME[r.name]}</SText>
             </span>
-            <Text as="span" tone={r.status === "not_sent" ? "critical" : "subdued"}>
-              {r.note}
-            </Text>
+            {r.status === "not_sent" ? (
+              <SText tone="critical">{r.note}</SText>
+            ) : (
+              <SText color="subdued">{r.note}</SText>
+            )}
           </li>
         ))}
       </ul>
-    </BlockStack>
+    </SStack>
   );
 }
 
@@ -93,26 +122,27 @@ export default function EmailDeliveryCard({
 }) {
   const rows = data && rowsFor(detail, data);
   return (
-    <Card>
-      <BlockStack gap="300">
-        <BlockStack gap="100">
-          <Text as="h3" variant="headingMd">
-            Which emails go out
-          </Text>
-          <Text as="p" tone="subdued">
-            Whether each email is set up to go out when its event happens (for example, a customer
-            files a claim). Checked from the store's settings — nothing is sent from this page.
-          </Text>
-        </BlockStack>
+    <SSection>
+      <SStack gap="small">
+        <SStack gap="small-400">
+          <SHeading>Which emails go out</SHeading>
+          <SParagraph color="subdued">
+            Whether each email is set up to go out when its event happens (for
+            example, a customer files a claim). Checked from the store's
+            settings — nothing is sent from this page.
+          </SParagraph>
+        </SStack>
         {!rows ? (
-          <SkeletonBodyText lines={5} />
+          <div aria-busy="true">
+            <SkeletonText lines={5} />
+          </div>
         ) : (
           <>
             <Group title="To customers" rows={rows.customer} />
             <Group title="To the merchant" rows={rows.merchant} />
           </>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 }

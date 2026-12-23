@@ -1,28 +1,27 @@
-import { BlockStack, Page } from "@shopify/polaris";
-import { ChartVerticalIcon, EmailIcon, StoreIcon } from "@shopify/polaris-icons";
 import { useNavigate } from "react-router";
 import ActionCard from "../../components/common/action-card";
+import { Page, SStack } from "../../components/ui";
 
 const ACTIONS = [
   {
     to: "/notification-settings/problems",
-    icon: EmailIcon,
+    icon: "email",
     label: "Find stores with email problems",
     hint: "Every store whose emails aren't going out, or need a check.",
   },
   {
     to: "/notification-settings/store",
-    icon: StoreIcon,
+    icon: "store",
     label: "Check one store",
     hint: "Are one store's emails working? What should the merchant do?",
   },
   {
     to: "/notification-settings/stats",
-    icon: ChartVerticalIcon,
+    icon: "chart-vertical",
     label: "Email setup overview",
     hint: "How many stores are working, not working, or need a check.",
   },
-];
+] as const;
 
 /** Support's entry to "are merchants' emails working?". Reached from the dashboard; no sidebar entry. */
 export default function NotificationSettings() {
@@ -32,9 +31,9 @@ export default function NotificationSettings() {
     <Page
       title="Notification settings"
       subtitle="Check whether merchants' emails are being sent"
-      backAction={{ content: "Dashboard", onAction: () => navigate("/") }}
+      back={{ label: "Dashboard", href: "#/" }}
     >
-      <BlockStack gap="300">
+      <SStack gap="small">
         {ACTIONS.map((action) => (
           <ActionCard
             key={action.to}
@@ -44,7 +43,7 @@ export default function NotificationSettings() {
             onClick={() => navigate(action.to)}
           />
         ))}
-      </BlockStack>
+      </SStack>
     </Page>
   );
 }

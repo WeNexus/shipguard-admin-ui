@@ -1,18 +1,22 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
-  Card,
-  Divider,
-  Icon,
-  SkeletonBodyText,
-  Text,
-  Thumbnail,
-} from "@shopify/polaris";
-import { ImageIcon, ViewIcon } from "@shopify/polaris-icons";
 import { useEffect, useMemo, useState } from "react";
-import type { EmailTemplate, EmailTemplateName, StoreEmailTemplates } from "../type";
+import {
+  SBadge,
+  SBanner,
+  SButton,
+  SDivider,
+  SHeading,
+  SkeletonText,
+  SParagraph,
+  SSection,
+  SStack,
+  SText,
+  SThumbnail,
+} from "../../../components/ui";
+import type {
+  EmailTemplate,
+  EmailTemplateName,
+  StoreEmailTemplates,
+} from "../type";
 import { ADMIN_TEMPLATE } from "../type";
 import TemplateModal from "./template-modal";
 import { templateLabel } from "./template-preview";
@@ -46,28 +50,32 @@ function ReadOnlySwitch({ isOn }: { isOn: boolean }) {
 function LogoSummary({ logo }: { logo: StoreEmailTemplates["logo"] }) {
   if (!logo.file) {
     return (
-      <Text as="span" tone="subdued" variant="bodySm">
+      <SText color="subdued" fontSize="small">
         No email logo set
-      </Text>
+      </SText>
     );
   }
   return (
     <div className="flex items-center gap-2">
-      <Thumbnail source={logo.logo ?? ImageIcon} alt="Email logo" size="small" />
+      {/* Without a `src` the thumbnail draws its own image placeholder. */}
+      <SThumbnail
+        src={logo.logo ?? undefined}
+        alt="Email logo"
+        size="small-100"
+      />
       <div className="text-right">
-        <Text as="p" variant="bodySm">
-          {logo.file.name}
-        </Text>
-        <Text as="p" variant="bodySm" tone="subdued">
+        <SParagraph fontSize="small">{logo.file.name}</SParagraph>
+        <SParagraph fontSize="small" color="subdued">
           {(logo.file.size / 1024).toFixed(1)} KB
           {!logo.logo && " · no public URL"}
-        </Text>
+        </SParagraph>
       </div>
     </div>
   );
 }
 
-const audienceOf = (name: EmailTemplateName) => (name === ADMIN_TEMPLATE ? 1 : 0);
+const audienceOf = (name: EmailTemplateName) =>
+  name === ADMIN_TEMPLATE ? 1 : 0;
 
 /**
  * Read-only mirror of the merchant's "Email templates" card, filtered by the same audience tab as
@@ -91,37 +99,41 @@ export default function EmailTemplatesCard({
   useEffect(() => setOpen(null), [selectedTab]);
 
   const visible = useMemo(
-    () => data?.templates.filter((t) => audienceOf(t.name) === selectedTab) ?? [],
+    () =>
+      data?.templates.filter((t) => audienceOf(t.name) === selectedTab) ?? [],
     [data, selectedTab],
   );
   const missing = useMemo(
-    () => data?.missing.filter((name) => audienceOf(name) === selectedTab) ?? [],
+    () =>
+      data?.missing.filter((name) => audienceOf(name) === selectedTab) ?? [],
     [data, selectedTab],
   );
 
   return (
     <>
-      <Card>
-        <BlockStack gap="300">
+      <SSection>
+        <SStack gap="small">
           <div className="flex items-center justify-between">
-            <Text as="h4" variant="headingMd">
-              Email templates
-            </Text>
+            <SHeading>Email templates</SHeading>
             {data && <LogoSummary logo={data.logo} />}
           </div>
           <div className="-mx-4">
-            <Divider />
+            <SDivider />
           </div>
 
-          {error && <Banner tone="critical">{error}</Banner>}
-          {!data && !error && <SkeletonBodyText lines={4} />}
+          {error && <SBanner tone="critical">{error}</SBanner>}
+          {!data && !error && (
+            <div aria-busy="true">
+              <SkeletonText lines={4} />
+            </div>
+          )}
 
           {data && (
             <div className="w-full sm:p-2">
-              <div className="border border-gray-400 rounded">
-                <div className="bg-slate-200 p-2 rounded flex justify-between">
-                  <div className="font-bold w-1/2">Email Template Name</div>
-                  <div className="font-bold w-1/2 flex justify-between gap-4">
+              <div className="overflow-hidden rounded-pui-control border border-pui-border font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text">
+                <div className="bg-pui-surface-subdued px-3 py-2 flex justify-between text-pui-text-subdued">
+                  <div className="font-medium w-1/2">Email Template Name</div>
+                  <div className="font-medium w-1/2 flex justify-between gap-4">
                     <span>Channel</span>
                     <span>Enable</span>
                     <span>Action</span>
@@ -130,15 +142,16 @@ export default function EmailTemplatesCard({
                 {visible.map((item) => (
                   <div
                     key={item.name}
-                    className="border-t border-gray-400 p-2 flex justify-between items-center"
+                    className="border-t border-pui-border-subdued px-3 py-2 flex justify-between items-center"
                   >
                     <div className="w-1/2">{templateLabel(item.name)}</div>
                     <div className="w-1/2 flex justify-between items-center gap-4">
                       <span>{item.channel ?? "Email"}</span>
                       <ReadOnlySwitch isOn={item.enable} />
-                      <Button
+                      <SButton
                         onClick={() => setOpen(item)}
-                        icon={<Icon source={ViewIcon} accessibilityLabel="view" />}
+                        icon="view"
+                        accessibilityLabel="view"
                       />
                     </div>
                   </div>
@@ -146,19 +159,21 @@ export default function EmailTemplatesCard({
                 {missing.map((name) => (
                   <div
                     key={name}
-                    className="border-t border-gray-400 p-2 flex justify-between items-center"
+                    className="border-t border-pui-border-subdued px-3 py-2 flex justify-between items-center"
                   >
                     <div className="w-1/2">{templateLabel(name)}</div>
                     <div className="w-1/2 flex justify-end">
-                      <Badge tone="critical">Missing — this email is not sent</Badge>
+                      <SBadge tone="critical">
+                        Missing — this email is not sent
+                      </SBadge>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </BlockStack>
-      </Card>
+        </SStack>
+      </SSection>
 
       <TemplateModal
         template={open}
