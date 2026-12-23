@@ -1,6 +1,6 @@
-import { BlockStack, ChoiceList, FormLayout, Select } from "@shopify/polaris";
-import { IconsIcon } from "@shopify/polaris-icons";
+import { Select, SStack } from "../../../components/ui";
 import SettingCard from "./shared/setting-card";
+import { ReadOnlyChoiceList } from "./shared/read-only-choices";
 import TwoColumnLayout from "./shared/two-column-layout";
 import InsurancePricing from "./shared/insurance-pricing";
 import FulfillmentRule from "./shared/fulfillment-rule";
@@ -15,20 +15,20 @@ const CheckoutPage = ({ data }: { data: WidgetSettingsData }) => {
 
   return (
     <TwoColumnLayout>
-      <BlockStack gap="400">
+      <SStack gap="base">
         <InsurancePricing
           pricing={data.pricing}
           currency={currencySymbol(data.currencyCode)}
         />
 
         <SettingCard
-          icon={IconsIcon}
+          icon="icons"
           title="Customized insurance style"
           subtitle="Set up your checkout widget"
         >
-          <FormLayout>
+          <SStack gap="base">
             <Select
-              label={<b>Choose a Widget Style</b>}
+              label="Choose a Widget Style"
               options={[
                 { label: "Style-1", value: "style-1" },
                 { label: "Style-2", value: "style-2" },
@@ -36,26 +36,24 @@ const CheckoutPage = ({ data }: { data: WidgetSettingsData }) => {
               value={checkout.widgetStyle}
               disabled
             />
-            <ChoiceList
-              title={<b>Select Action Type</b>}
+            <ReadOnlyChoiceList
+              label="Select Action Type"
               choices={[
                 { label: "Toggle", value: "toggle" },
                 { label: "Checkbox", value: "checkbox" },
               ]}
-              selected={[checkout.actionType]}
-              onChange={() => {}}
-              disabled
+              selected={checkout.actionType}
             />
             <IconPicker selected={checkout.icon} />
-          </FormLayout>
+          </SStack>
         </SettingCard>
-      </BlockStack>
+      </SStack>
 
-      <BlockStack gap="400">
+      <SStack gap="base">
         <ClassicContent content={checkout.content} />
         <FulfillmentRule value={data.fulfillmentRule} />
         <ProductExclusions products={data.excludedProducts} />
-      </BlockStack>
+      </SStack>
     </TwoColumnLayout>
   );
 };

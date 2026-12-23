@@ -1,31 +1,18 @@
-import {
-  BlockStack,
-  Divider,
-  Icon,
-  InlineGrid,
-  InlineStack,
-  Link,
-  Text,
-  TextField,
-  Tooltip,
-} from "@shopify/polaris";
-import { InfoIcon, ShieldCheckMarkIcon } from "@shopify/polaris-icons";
 import type { ReactNode } from "react";
+import {
+  SDivider,
+  SHeading,
+  SLink,
+  SParagraph,
+  SStack,
+  TextField,
+} from "../../../../components/ui";
 import SettingCard from "./setting-card";
 import InfoCallout from "./info-callout";
 import type { PricingSettings } from "../types";
 
 const PRICING_DOCS =
   "https://help.shipguard.app/portal/en/kb/articles/shipping-protection-pricing";
-
-const LabelWithTooltip = ({ label, tip }: { label: string; tip: string }) => (
-  <InlineStack gap="100" blockAlign="center">
-    <span>{label}</span>
-    <Tooltip content={tip}>
-      <Icon source={InfoIcon} tone="subdued" />
-    </Tooltip>
-  </InlineStack>
-);
 
 const PriceTypeTile = ({
   title,
@@ -37,16 +24,16 @@ const PriceTypeTile = ({
   selected: boolean;
 }) => (
   <div
-    className={`rounded-lg border-2 p-3 ${
-      selected ? "border-green-500 bg-green-50" : "border-gray-200"
+    className={`rounded-pui-control border-2 p-3 ${
+      selected
+        ? "border-pui-text bg-pui-surface-subdued"
+        : "border-pui-border-subdued"
     }`}
   >
-    <Text as="p" variant="headingSm">
-      {title}
-    </Text>
-    <Text as="p" variant="bodySm" tone="subdued">
+    <SParagraph fontWeight="medium">{title}</SParagraph>
+    <SParagraph fontSize="small" color="subdued">
       {description}
-    </Text>
+    </SParagraph>
   </div>
 );
 
@@ -75,9 +62,9 @@ const InsurancePricing = ({
     );
   } else if (pricing.insurancePriceType === "FIXED_MULTIPLE") {
     fixedBody = (
-      <BlockStack gap="200">
+      <SStack gap="small-200">
         {pricing.fixedMultiplePlan.map((tier, i) => (
-          <InlineGrid key={i} columns={3} gap="200">
+          <div key={i} className="grid grid-cols-3 gap-2">
             <TextField
               label="Protection Fees"
               prefix={currency}
@@ -99,19 +86,19 @@ const InsurancePricing = ({
               autoComplete="off"
               readOnly
             />
-          </InlineGrid>
+          </div>
         ))}
-      </BlockStack>
+      </SStack>
     );
   }
 
   return (
     <SettingCard
-      icon={ShieldCheckMarkIcon}
+      icon="shield-check-mark"
       title="ShipGuard — Insurance Pricing"
       subtitle="Choose how protection orders are calculated"
     >
-      <InlineGrid columns={2} gap="300">
+      <div className="grid grid-cols-2 gap-3">
         <PriceTypeTile
           title="Percentage"
           description="% of cart value"
@@ -122,18 +109,18 @@ const InsurancePricing = ({
           description="Flat fee per order"
           selected={isFixed}
         />
-      </InlineGrid>
-      <Divider />
+      </div>
+      <SDivider />
 
       {pricing.insurancePriceType === "NOT_SELECTED" && (
-        <Text as="p" tone="caution">
+        <SParagraph tone="caution">
           No price chosen yet. The widget can't charge for protection until the
           merchant picks Percentage or Fixed and saves.
-        </Text>
+        </SParagraph>
       )}
 
       {isPercentage && (
-        <BlockStack gap="300">
+        <SStack gap="small">
           <TextField
             label="Percentage"
             suffix="%"
@@ -141,67 +128,59 @@ const InsurancePricing = ({
             autoComplete="off"
             readOnly
           />
-          <InlineGrid columns={2} gap="300">
+          <div className="grid grid-cols-2 gap-3">
             <TextField
-              label={
-                <LabelWithTooltip
-                  label="Minimum Fee"
-                  tip="The Initial Cost of Protection."
-                />
-              }
+              label="Minimum Fee"
+              helpText="The Initial Cost of Protection."
               prefix={currency}
               value={pricing.minimumFee}
               autoComplete="off"
               readOnly
             />
             <TextField
-              label={
-                <LabelWithTooltip
-                  label="Maximum Fee"
-                  tip="The Maximum Cost of Protection."
-                />
-              }
+              label="Maximum Fee"
+              helpText="The Maximum Cost of Protection."
               prefix={currency}
               value={pricing.maximumFee}
               autoComplete="off"
               readOnly
             />
-          </InlineGrid>
+          </div>
           <InfoCallout
             title="How variants are generated"
             body="100 options created between min and max using (Max − Min) ÷ 99. Example: $0.75 → $74.99 gives $0.75, $1.50, $2.25 ... $74.99"
           />
-        </BlockStack>
+        </SStack>
       )}
 
       {isFixed && (
-        <BlockStack gap="300">
-          <Text as="p" variant="headingMd">
+        <SStack gap="small">
+          <SHeading>
             {pricing.insurancePriceType === "FIXED_PRICE"
               ? "1 Single Plan Added"
               : `${pricing.fixedMultiplePlan.length} Multiple Plan Added`}
-          </Text>
+          </SHeading>
           {fixedBody}
           <InfoCallout
             title="Cart value tiers"
             body="Charge a single flat rate per order regardless of cart size, or apply tiered pricing based on cart value thresholds you define."
           />
-        </BlockStack>
+        </SStack>
       )}
 
-      <Text as="p">
+      <SParagraph>
         👉 See our{" "}
         {isPercentage ? (
-          <Link url={`${PRICING_DOCS}#1__Percentage_Pricing`} target="_blank">
+          <SLink href={`${PRICING_DOCS}#1__Percentage_Pricing`} target="_blank">
             How Percentage Pricing Works
-          </Link>
+          </SLink>
         ) : (
-          <Link url={`${PRICING_DOCS}#2__Single_Fixed_Plan`} target="_blank">
+          <SLink href={`${PRICING_DOCS}#2__Single_Fixed_Plan`} target="_blank">
             How Fixed Pricing Works
-          </Link>
+          </SLink>
         )}{" "}
         for more details.
-      </Text>
+      </SParagraph>
     </SettingCard>
   );
 };

@@ -1,15 +1,11 @@
-import { BlockStack, Text } from "@shopify/polaris";
+import { SParagraph } from "../../../../components/ui";
 
 const InfoCallout = ({ title, body }: { title: string; body: string }) => (
-  <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-    <BlockStack gap="100">
-      <Text as="p" variant="headingSm">
-        {title}
-      </Text>
-      <Text as="p" variant="bodySm" tone="subdued">
-        {body}
-      </Text>
-    </BlockStack>
+  <div className="flex flex-col gap-1 rounded-pui-control bg-pui-surface-subdued p-3">
+    <SParagraph fontWeight="medium">{title}</SParagraph>
+    <SParagraph fontSize="small" color="subdued">
+      {body}
+    </SParagraph>
   </div>
 );
 

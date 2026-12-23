@@ -1,4 +1,9 @@
-import { BlockStack, Card, InlineGrid, InlineStack, Text } from "@shopify/polaris";
+import {
+  SHeading,
+  SParagraph,
+  SSection,
+  SStack,
+} from "../../../../components/ui";
 import StatusToggle from "./status-toggle";
 import {
   describeAppEmbed,
@@ -52,21 +57,23 @@ const StoreStatusCard = ({
   ];
 
   return (
-    <Card>
-      <InlineGrid columns={{ xs: 1, md: 2, xl: cells.length }} gap="400">
+    <SSection>
+      <div
+        className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${
+          isCart ? "xl:grid-cols-4" : ""
+        }`}
+      >
         {cells.map((cell, i) => (
           // Dividers only when the cells sit in one row; in the 2×2 layout they'd float mid-grid.
           <div
             key={cell.title}
-            className={
-              i > 0 ? "xl:border-l xl:border-[var(--p-color-border)] xl:pl-5" : ""
-            }
+            className={i > 0 ? "xl:border-l xl:border-pui-border xl:pl-5" : ""}
           >
             <StatusCell title={cell.title} copy={cell.copy} />
           </div>
         ))}
-      </InlineGrid>
-    </Card>
+      </div>
+    </SSection>
   );
 };
 
@@ -77,27 +84,21 @@ const StatusCell = ({
   title: string;
   copy: StatusCellCopy;
 }) => (
-  <BlockStack gap="200">
-    <InlineStack gap="200" blockAlign="center">
-      <Text as="h3" variant="headingMd">
-        {title}
-      </Text>
+  <SStack gap="small-200">
+    <div className="flex items-center gap-2">
+      <SHeading>{title}</SHeading>
       {copy.on !== null && <StatusToggle on={copy.on} label={title} />}
-    </InlineStack>
-    <Text as="p" tone="subdued">
-      {copy.body}
-    </Text>
+    </div>
+    <SParagraph color="subdued">{copy.body}</SParagraph>
     {copy.alert && (
-      <Text as="p" tone="critical" fontWeight="bold">
+      <SParagraph tone="critical" fontWeight="bold">
         {copy.alert}
-      </Text>
+      </SParagraph>
     )}
     {copy.action && (
-      <Text as="p" fontWeight="semibold">
-        What to do: {copy.action}
-      </Text>
+      <SParagraph fontWeight="semibold">What to do: {copy.action}</SParagraph>
     )}
-  </BlockStack>
+  </SStack>
 );
 
 export default StoreStatusCard;

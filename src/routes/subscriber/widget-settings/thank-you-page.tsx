@@ -1,33 +1,18 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
-  ButtonGroup,
-  Divider,
-  FormLayout,
-  Icon,
-  InlineGrid,
-  InlineStack,
-  Link,
-  Select,
-  Text,
-  TextField,
-  Tooltip,
-} from "@shopify/polaris";
-import {
-  ButtonIcon,
-  ButtonPressIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  ClockIcon,
-  ContentIcon,
-  InfoIcon,
-  LinkIcon,
-  NoteIcon,
-  TextIcon,
-} from "@shopify/polaris-icons";
 import { useState } from "react";
+import {
+  SBadge,
+  SBanner,
+  SButton,
+  SDivider,
+  Select,
+  SLink,
+  SParagraph,
+  SPressButton,
+  SStack,
+  SText,
+  STooltip,
+  TextField,
+} from "../../../components/ui";
 import SettingCard from "./shared/setting-card";
 import TwoColumnLayout from "./shared/two-column-layout";
 import InsurancePricing from "./shared/insurance-pricing";
@@ -83,8 +68,8 @@ const TONE_HELP = "Tones carry meaning as well as colour.";
 
 const TextStyleFields = ({ style }: { style: ThankYouTextStyle }) => (
   <>
-    <Divider />
-    <InlineGrid columns={2} gap="300">
+    <SDivider />
+    <div className="grid grid-cols-2 gap-3">
       <Select
         label="Text style"
         helpText="Size and weight are one setting — checkout treats them as a single style."
@@ -105,14 +90,14 @@ const TextStyleFields = ({ style }: { style: ThankYouTextStyle }) => (
         value={style.tone}
         disabled
       />
-    </InlineGrid>
+    </div>
   </>
 );
 
 const ButtonStyleFields = ({ style }: { style: ThankYouButtonStyle }) => (
   <>
-    <Divider />
-    <InlineGrid columns={2} gap="300">
+    <SDivider />
+    <div className="grid grid-cols-2 gap-3">
       <Select
         label="Button style"
         helpText="Checkout styles buttons from your brand settings, so colours are not set here."
@@ -127,7 +112,7 @@ const ButtonStyleFields = ({ style }: { style: ThankYouButtonStyle }) => (
         value={style.tone}
         disabled
       />
-    </InlineGrid>
+    </div>
   </>
 );
 
@@ -144,88 +129,84 @@ const ThankYouContent = ({ settings }: { settings: ThankYouPageSettings }) => {
 
   return (
     <SettingCard
-      icon={ContentIcon}
+      icon="content"
       title="Content"
       subtitle="Configure what customers see on the widget"
     >
-      <Text as="p" variant="bodySm" tone="subdued">
+      <SParagraph fontSize="small" color="subdued">
         Shopify renders this widget in your store's own checkout branding, so
         styling is chosen from set options rather than exact colours and sizes.
         Text size and weight are one setting because checkout treats them as
         one, and button colours come from your brand settings.
-      </Text>
-      <BlockStack gap="400">
+      </SParagraph>
+      <SStack gap="base">
         <CollapsibleSection
           id="ty-title"
-          icon={TextIcon}
+          icon="text"
           title="Add-on title (Name of the insurance)"
           {...section("title")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <TextField
-              label={<b>Add-on title (Name of the insurance)</b>}
+              label="Add-on title (Name of the insurance)"
               value={settings.title}
               maxLength={25}
-              showCharacterCount
               autoComplete="off"
               readOnly
             />
             <TextStyleFields style={styles.title} />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="ty-description"
-          icon={NoteIcon}
+          icon="note"
           title="Description"
           {...section("description")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <TextField
               label="Description"
               value={settings.description}
               multiline={2}
               maxLength={170}
-              showCharacterCount
               autoComplete="off"
               readOnly
             />
             <TextStyleFields style={styles.description} />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="ty-confirmation"
-          icon={CheckCircleIcon}
+          icon="check-circle"
           title="Confirmation Message"
           {...section("confirmation")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <TextField
               label="Confirmation Message"
               value={settings.confirmationMessage}
               multiline={2}
               maxLength={170}
-              showCharacterCount
               autoComplete="off"
               readOnly
             />
             <TextStyleFields style={styles.confirmation} />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="ty-button"
-          icon={ButtonPressIcon}
+          icon="button-press"
           title="Button"
           {...section("button")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <TextField
-              label={<b>Add to Cart (Button Text)</b>}
+              label="Add to Cart (Button Text)"
               value={settings.addToCartText}
               maxLength={20}
-              showCharacterCount
               autoComplete="off"
               readOnly
             />
@@ -233,26 +214,25 @@ const ThankYouContent = ({ settings }: { settings: ThankYouPageSettings }) => {
             {settings.widgetStyle === "thank-you-style-1" && (
               <>
                 <TextField
-                  label={<b>Dismiss (Button Text)</b>}
+                  label="Dismiss (Button Text)"
                   value={settings.dismissText}
                   maxLength={20}
-                  showCharacterCount
                   autoComplete="off"
                   readOnly
                 />
                 <ButtonStyleFields style={styles.dismiss} />
               </>
             )}
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="ty-policy"
-          icon={LinkIcon}
+          icon="link"
           title="Policy Link Placement"
           {...section("policy")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <PolicyFields
               policyType={settings.policyType}
               policyText={settings.policyText}
@@ -260,8 +240,8 @@ const ThankYouContent = ({ settings }: { settings: ThankYouPageSettings }) => {
               titleHidden
               tooltipExtra={
                 <>
-                  <Divider />
-                  <InlineGrid columns={2} gap="300">
+                  <SDivider />
+                  <div className="grid grid-cols-2 gap-3">
                     <Select
                       label="Icon size"
                       options={ICON_SIZE_OPTIONS}
@@ -281,13 +261,13 @@ const ThankYouContent = ({ settings }: { settings: ThankYouPageSettings }) => {
                       value={styles.policy.tone}
                       disabled
                     />
-                  </InlineGrid>
+                  </div>
                 </>
               }
               footerExtra={
                 <>
-                  <Divider />
-                  <InlineGrid columns={2} gap="300">
+                  <SDivider />
+                  <div className="grid grid-cols-2 gap-3">
                     <Select
                       label="Tone"
                       helpText={TONE_HELP}
@@ -295,13 +275,13 @@ const ThankYouContent = ({ settings }: { settings: ThankYouPageSettings }) => {
                       value={styles.policy.tone}
                       disabled
                     />
-                  </InlineGrid>
+                  </div>
                 </>
               }
             />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
-      </BlockStack>
+      </SStack>
     </SettingCard>
   );
 };
@@ -316,20 +296,24 @@ const UnpaidOrderFlow = ({ settings }: { settings: ThankYouPageSettings }) => {
 
   return (
     <SettingCard
-      icon={ClockIcon}
+      icon="clock"
       title={
-        <InlineStack gap="100" blockAlign="center">
+        <span className="inline-flex items-center gap-1">
           <span>Unpaid {name} flow</span>
-          <Tooltip content="Click to learn more">
-            <Link url={UNPAID_FLOW_DOCS} target="_blank">
-              <Icon source={InfoIcon} tone="subdued" />
-            </Link>
-          </Tooltip>
-        </InlineStack>
+          <SButton
+            variant="tertiary"
+            icon="info"
+            accessibilityLabel="Click to learn more"
+            interestFor="unpaid-flow-tip"
+            href={UNPAID_FLOW_DOCS}
+            target="_blank"
+          />
+          <STooltip id="unpaid-flow-tip">Click to learn more</STooltip>
+        </span>
       }
       subtitle={`What happens to unpaid ${name} left for a long time`}
     >
-      <ButtonGroup variant="segmented" fullWidth>
+      <div className="grid grid-cols-2 gap-1">
         {(
           [
             ["LEAVE_IT", "Leave it"],
@@ -338,28 +322,27 @@ const UnpaidOrderFlow = ({ settings }: { settings: ThankYouPageSettings }) => {
         ).map(([value, label]) => {
           const selected = settings.unpaidOrderFlow === value;
           return (
-            <Button
+            // Both disabled: a press button flips its own look on click, even with no handler.
+            <SPressButton
               key={value}
-              variant={selected ? "primary" : "secondary"}
+              inlineSize="fill"
               pressed={selected}
-              icon={selected ? CheckIcon : undefined}
-              disabled={!selected}
+              icon={selected ? "check" : undefined}
+              disabled
             >
               {label}
-            </Button>
+            </SPressButton>
           );
         })}
-      </ButtonGroup>
+      </div>
 
       {removeAfter && (
-        <BlockStack gap="200">
-          <InlineStack gap="200" blockAlign="center">
-            <Text as="span" fontWeight="semibold">
-              Remove After:
-            </Text>
-            <Badge tone="warning">Beta</Badge>
-          </InlineStack>
-          <InlineGrid columns={3} gap="200">
+        <SStack gap="small-200">
+          <div className="flex items-center gap-2">
+            <SText fontWeight="medium">Remove After:</SText>
+            <SBadge tone="warning">Beta</SBadge>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
             {(
               [
                 ["Days:", days],
@@ -378,31 +361,29 @@ const UnpaidOrderFlow = ({ settings }: { settings: ThankYouPageSettings }) => {
                 readOnly
               />
             ))}
-          </InlineGrid>
-        </BlockStack>
+          </div>
+        </SStack>
       )}
 
-      <Text as="p" tone="subdued">
+      <SParagraph color="subdued">
         {removeAfter ? (
           <>
             ShipGuard automatically removes the unpaid protection product,
             allowing merchants to focus on fulfillment and delivery without
             having to clean up unpaid orders.{" "}
-            <Link url={UNPAID_FLOW_DOCS} target="_blank">
+            <SLink href={UNPAID_FLOW_DOCS} target="_blank">
               Learn More
-            </Link>
+            </SLink>
           </>
         ) : (
           "The order stays partially paid—the merchant decides whether to follow up or leave it as is. Best suited for stores that operate with Cash on Delivery."
         )}
-      </Text>
+      </SParagraph>
 
       {removeAfter && (
-        <Banner tone="warning">
-          <Text as="p" variant="bodySm">
-            Not recommended for stores that offer Cash on Delivery (COD).
-          </Text>
-        </Banner>
+        <SBanner tone="warning">
+          Not recommended for stores that offer Cash on Delivery (COD).
+        </SBanner>
       )}
     </SettingCard>
   );
@@ -413,18 +394,18 @@ const ThankYouPage = ({ data }: { data: WidgetSettingsData }) => {
 
   return (
     <TwoColumnLayout>
-      <BlockStack gap="400">
+      <SStack gap="base">
         <InsurancePricing
           pricing={data.pricing}
           currency={currencySymbol(data.currencyCode)}
         />
 
         <SettingCard
-          icon={ButtonIcon}
+          icon="button"
           title="Customize Style"
           subtitle="Control the visual appearance of your widget"
         >
-          <FormLayout>
+          <SStack gap="base">
             <Select
               label="Choose a Widget Style"
               options={[
@@ -456,19 +437,19 @@ const ThankYouPage = ({ data }: { data: WidgetSettingsData }) => {
               value={thankYou.borderWidth}
               disabled
             />
-            <Divider />
+            <SDivider />
             <IconPicker selected={thankYou.icon} />
-          </FormLayout>
+          </SStack>
         </SettingCard>
 
         <ThankYouContent settings={thankYou} />
-      </BlockStack>
+      </SStack>
 
-      <BlockStack gap="400">
+      <SStack gap="base">
         <FulfillmentRule value={data.fulfillmentRule} />
         <UnpaidOrderFlow settings={thankYou} />
         <ProductExclusions products={data.excludedProducts} />
-      </BlockStack>
+      </SStack>
     </TwoColumnLayout>
   );
 };

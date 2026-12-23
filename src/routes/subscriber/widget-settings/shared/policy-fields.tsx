@@ -1,5 +1,6 @@
-import { ChoiceList, TextField } from "@shopify/polaris";
 import type { ReactNode } from "react";
+import { TextField } from "../../../../components/ui";
+import { ReadOnlyChoiceList } from "./read-only-choices";
 import type { PolicyType } from "../types";
 
 const POLICY_CHOICES = [
@@ -24,13 +25,12 @@ const PolicyFields = ({
   footerExtra?: ReactNode;
 }) => {
   const urlField = (
+    // A text field, not `type="url"`: only the text field has a prefix, and nothing is typed here.
     <TextField
       label="Refund policy url"
-      type="url"
       prefix="https://"
       value={policyUrl}
       maxLength={100}
-      showCharacterCount
       autoComplete="off"
       readOnly
     />
@@ -38,13 +38,11 @@ const PolicyFields = ({
 
   return (
     <>
-      <ChoiceList
-        title={<b>Policy Link Placement</b>}
-        titleHidden={titleHidden}
+      <ReadOnlyChoiceList
+        label="Policy Link Placement"
+        labelHidden={titleHidden}
         choices={POLICY_CHOICES}
-        selected={[policyType]}
-        onChange={() => {}}
-        disabled
+        selected={policyType}
       />
       {policyType === "TOOLTIP" && (
         <>
@@ -58,7 +56,6 @@ const PolicyFields = ({
             label="Policy text"
             value={policyText}
             maxLength={100}
-            showCharacterCount
             autoComplete="off"
             readOnly
           />

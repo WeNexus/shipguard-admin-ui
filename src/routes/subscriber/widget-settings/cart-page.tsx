@@ -1,35 +1,16 @@
+import { useId, useState } from "react";
 import {
-  Badge,
-  BlockStack,
-  Checkbox,
-  ChoiceList,
-  Divider,
-  FormLayout,
-  Icon,
-  InlineGrid,
-  InlineStack,
-  RangeSlider,
+  SBadge,
+  SChip,
+  SDivider,
   Select,
-  Tag,
-  Text,
+  SHeading,
+  SIcon,
+  SParagraph,
+  SStack,
+  SText,
   TextField,
-} from "@shopify/polaris";
-import {
-  AppsFilledIcon,
-  ButtonIcon,
-  ButtonPressIcon,
-  CartIcon,
-  ChartPopularIcon,
-  CheckIcon,
-  CodeIcon,
-  HideIcon,
-  LocationIcon,
-  LockIcon,
-  PlusCircleIcon,
-  ShieldCheckMarkIcon,
-  ViewIcon,
-} from "@shopify/polaris-icons";
-import { useState } from "react";
+} from "../../../components/ui";
 import SettingCard from "./shared/setting-card";
 import TwoColumnLayout from "./shared/two-column-layout";
 import InsurancePricing from "./shared/insurance-pricing";
@@ -39,6 +20,10 @@ import ClassicContent from "./shared/classic-content";
 import IconPicker from "./shared/icon-picker";
 import ColorField from "./shared/color-field";
 import CollapsibleSection from "./shared/collapsible-section";
+import {
+  ReadOnlyCheckbox,
+  ReadOnlyChoiceList,
+} from "./shared/read-only-choices";
 import type { ButtonStyle, WidgetSettingsData } from "./types";
 import { currencySymbol } from "./copy";
 
@@ -72,7 +57,7 @@ const FontFields = ({
   fontSize: string;
   fontWeight: string;
 }) => (
-  <InlineGrid columns={2} gap="300">
+  <div className="grid grid-cols-2 gap-3">
     <TextField
       label="Font Size"
       type="number"
@@ -87,71 +72,83 @@ const FontFields = ({
       value={fontWeight}
       disabled
     />
-  </InlineGrid>
+  </div>
 );
 
-const RadiusSlider = ({ value, max }: { value: number; max: number }) => (
-  <RangeSlider
-    label="Button Radius"
-    value={value}
-    min={0}
-    max={max}
-    prefix="0px"
-    suffix={`${max === 100 ? 40 : max}px`}
-    output
-    onChange={() => {}}
-    disabled
-  />
-);
+// Polaris web components have no slider, so this is a native one drawn like a disabled field.
+const RadiusSlider = ({ value, max }: { value: number; max: number }) => {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1 font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text-disabled">
+      <label htmlFor={id} className="font-medium">
+        Button Radius
+      </label>
+      <div className="flex items-center gap-3">
+        <span>0px</span>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={max}
+          value={value}
+          title={String(value)}
+          disabled
+          readOnly
+          className="h-1 min-w-0 flex-1 cursor-not-allowed appearance-none rounded-full bg-pui-border [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-pui-text-disabled [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-pui-text-disabled"
+        />
+        <span>{max === 100 ? 40 : max}px</span>
+      </div>
+    </div>
+  );
+};
 
 const ButtonColors = ({ button }: { button: ButtonStyle }) => (
   <>
-    <InlineGrid columns={2} gap="300">
+    <div className="grid grid-cols-2 gap-3">
       <ColorField label="Button Color" value={button.buttonColor ?? ""} />
       <ColorField label="Border Color" value={button.borderColor ?? ""} />
-    </InlineGrid>
+    </div>
     <RadiusSlider value={button.borderRadius ?? 0} max={24} />
   </>
 );
 
 const TemplateSelector = ({ value }: { value: string }) => (
   <SettingCard
-    icon={AppsFilledIcon}
+    icon="apps"
     title="Choose a widget template"
     subtitle="Select how protection appears at checkout"
   >
-    <InlineGrid columns={2} gap="300">
+    <div className="grid grid-cols-2 gap-3">
       {TEMPLATES.map((template) => {
         const selected = template.value === value;
         return (
           <div
             key={template.value}
-            className={`relative overflow-hidden rounded-lg border-2 ${
-              selected ? "border-green-500" : "border-gray-200"
+            className={`relative overflow-hidden rounded-pui-control border-2 ${
+              selected ? "border-pui-text" : "border-pui-border-subdued"
             }`}
           >
             {selected && (
-              <div className="absolute right-2 top-2 rounded bg-green-500 text-white">
-                <Icon source={CheckIcon} />
+              // `s-icon` is always dark, so the pair is drawn light and inverted.
+              <div className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-pui-surface invert">
+                <SIcon type="check" size="small" />
               </div>
             )}
-            <div className="flex h-28 items-center justify-center bg-gray-50 p-2">
+            <div className="flex h-28 items-center justify-center bg-pui-surface-subdued p-2">
               <img
                 src={template.image}
                 alt={template.label}
                 className="max-h-full max-w-full object-contain"
               />
             </div>
-            <div className="flex items-center justify-between border-t border-gray-200 p-2">
-              <Text as="span" fontWeight="semibold">
-                {template.label}
-              </Text>
-              <Badge>{template.tag}</Badge>
+            <div className="flex items-center justify-between border-t border-pui-border-subdued p-2">
+              <SText fontWeight="medium">{template.label}</SText>
+              <SBadge>{template.tag}</SBadge>
             </div>
           </div>
         );
       })}
-    </InlineGrid>
+    </div>
   </SettingCard>
 );
 
@@ -167,24 +164,23 @@ const StandardContent = ({ cart }: { cart: WidgetSettingsData["cart"] }) => {
 
   return (
     <SettingCard
-      icon={ButtonPressIcon}
+      icon="button-press"
       title="Content"
       subtitle="Customize Standard Widget Content"
     >
-      <BlockStack gap="300">
+      <SStack gap="small">
         <CollapsibleSection
           id="standard-protected-checkout"
-          icon={ShieldCheckMarkIcon}
+          icon="shield-check-mark"
           title="Protected Checkout Button"
           open={open === "protected"}
           onToggle={() => toggle("protected")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <TextField
               label="Button Text"
               value={protectedBtn.buttonText}
               maxLength={60}
-              showCharacterCount
               helpText="Use the {{price}} variable to show real Shipping Protection price"
               autoComplete="off"
               readOnly
@@ -193,11 +189,10 @@ const StandardContent = ({ cart }: { cart: WidgetSettingsData["cart"] }) => {
               label="Upsell Description (Optional)"
               value={protectedBtn.description}
               maxLength={70}
-              showCharacterCount
               autoComplete="off"
               readOnly
             />
-            <Divider />
+            <SDivider />
             <FontFields
               fontSize={protectedBtn.fontSize}
               fontWeight={protectedBtn.fontWeight}
@@ -206,45 +201,45 @@ const StandardContent = ({ cart }: { cart: WidgetSettingsData["cart"] }) => {
               fontSize={protectedBtn.descriptionFontSize}
               fontWeight={protectedBtn.descriptionFontWeight}
             />
-            <InlineGrid columns={2} gap="300">
+            <div className="grid grid-cols-2 gap-3">
               <ColorField label="Text Color" value={protectedBtn.textColor} />
               <ColorField
                 label="Background Color"
                 value={protectedBtn.backgroundColor}
               />
-            </InlineGrid>
+            </div>
             <RadiusSlider value={protectedBtn.borderRadius} max={100} />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="standard-regular-checkout"
-          icon={LockIcon}
+          icon="lock"
           title="Regular Checkout Button"
           open={open === "regular"}
           onToggle={() => toggle("regular")}
         >
-          <FormLayout>
+          <SStack gap="base">
             <FontFields
               fontSize={regular.fontSize}
               fontWeight={regular.fontWeight}
             />
             <ColorField label="Text Color" value={regular.textColor} />
             <ButtonColors button={regular} />
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
 
         <CollapsibleSection
           id="standard-view-cart"
-          icon={CartIcon}
+          icon="cart"
           title="View Cart"
           open={open === "viewCart"}
           onToggle={() => toggle("viewCart")}
           action={
-            <Icon source={viewCart.show ? ViewIcon : HideIcon} tone="subdued" />
+            <SIcon type={viewCart.show ? "view" : "hide"} color="subdued" />
           }
         >
-          <FormLayout>
+          <SStack gap="base">
             <FontFields
               fontSize={viewCart.fontSize}
               fontWeight={viewCart.fontWeight}
@@ -262,9 +257,9 @@ const StandardContent = ({ cart }: { cart: WidgetSettingsData["cart"] }) => {
             {viewCart.buttonType === "button" && (
               <ButtonColors button={viewCart} />
             )}
-          </FormLayout>
+          </SStack>
         </CollapsibleSection>
-      </BlockStack>
+      </SStack>
     </SettingCard>
   );
 };
@@ -275,11 +270,11 @@ const ClassicStyle = ({
   style: WidgetSettingsData["cart"]["classicStyle"];
 }) => (
   <SettingCard
-    icon={ButtonIcon}
+    icon="button"
     title="Customize Style"
     subtitle="Control the visual appearance of your widget"
   >
-    <FormLayout>
+    <SStack gap="base">
       <Select
         label="Choose a Widget Style"
         options={[
@@ -295,7 +290,7 @@ const ClassicStyle = ({
         label="Widget Background Color"
         value={style.backgroundColor}
       />
-      <InlineGrid columns={2} gap="300">
+      <div className="grid grid-cols-2 gap-3">
         <ColorField label="Widget Border Color" value={style.borderColor} />
         <TextField
           label="Border Width"
@@ -305,10 +300,10 @@ const ClassicStyle = ({
           autoComplete="off"
           readOnly
         />
-      </InlineGrid>
+      </div>
       <IconPicker selected={style.icon} />
       <ColorField label="Insurance switch color" value={style.switchColor} />
-    </FormLayout>
+    </SStack>
   </SettingCard>
 );
 
@@ -320,31 +315,29 @@ const ConditionalRules = ({
   currency: string;
 }) => (
   <SettingCard
-    icon={PlusCircleIcon}
+    icon="plus-circle"
     title={
-      <InlineStack gap="200" blockAlign="center">
+      <span className="inline-flex items-center gap-2">
         <span>Conditional Rules</span>
-        <Badge tone="success">New</Badge>
-      </InlineStack>
+        <SBadge tone="success">New</SBadge>
+      </span>
     }
     subtitle="Requires shipping protection to be enabled before checkout."
     action={
-      <Badge tone={rules.isEnabled ? "success" : undefined}>
+      <SBadge tone={rules.isEnabled ? "success" : undefined}>
         {rules.isEnabled ? "Enabled" : "Disabled"}
-      </Badge>
+      </SBadge>
     }
   >
-    <Text as="p" tone="subdued">
+    <SParagraph color="subdued">
       Define rules that require customers to enable shipping protection before
       they can checkout. If the condition is met and protection is off the
       checkout button is disabled.
-    </Text>
+    </SParagraph>
     {rules.isEnabled && (
-      <FormLayout>
-        <Text as="h4" variant="headingSm">
-          When:
-        </Text>
-        <InlineGrid columns={3} gap="300">
+      <SStack gap="base">
+        <SHeading>When:</SHeading>
+        <div className="grid grid-cols-3 gap-3">
           <Select
             label="Condition"
             options={[{ label: "Cart value", value: "cart_value" }]}
@@ -365,17 +358,17 @@ const ConditionalRules = ({
             autoComplete="off"
             readOnly
           />
-        </InlineGrid>
-        <Divider />
+        </div>
+        <SDivider />
         <TextField
-          label={<b>Warning Message</b>}
+          label="Warning Message"
           value={rules.warningMessage}
           multiline={3}
           helpText="Use {{price}} to display the customer's total cart value in your message."
           autoComplete="off"
           readOnly
         />
-      </FormLayout>
+      </SStack>
     )}
   </SettingCard>
 );
@@ -387,11 +380,8 @@ const CartPage = ({ data }: { data: WidgetSettingsData }) => {
 
   return (
     <TwoColumnLayout>
-      <BlockStack gap="400">
-        <InsurancePricing
-          pricing={data.pricing}
-          currency={currency}
-        />
+      <SStack gap="base">
+        <InsurancePricing pricing={data.pricing} currency={currency} />
         <TemplateSelector value={cart.widgetTemplate} />
         {isClassic ? (
           <>
@@ -401,79 +391,69 @@ const CartPage = ({ data }: { data: WidgetSettingsData }) => {
         ) : (
           <StandardContent cart={cart} />
         )}
-      </BlockStack>
-      <BlockStack gap="400">
+      </SStack>
+      <SStack gap="base">
         <FulfillmentRule value={data.fulfillmentRule} />
         <ProductExclusions products={data.excludedProducts} />
         {isClassic && (
-          <ConditionalRules
-            rules={cart.conditionalRules}
-            currency={currency}
-          />
+          <ConditionalRules rules={cart.conditionalRules} currency={currency} />
         )}
 
         <SettingCard
-          icon={ChartPopularIcon}
+          icon="chart-popular"
           title="Protection Upsell"
           subtitle="Setup reminder popup that upsell protection"
         >
-          <Checkbox
-            label={
-              <b>Show reminder popup if package protection isn’t selected</b>
-            }
+          <ReadOnlyCheckbox
+            label="Show reminder popup if package protection isn’t selected"
             checked={cart.upsellPopup}
-            disabled
           />
-          <Text as="p" tone="subdued">
+          <SParagraph color="subdued">
             Enable the Protection Upsell popup to remind customers to add
             package protection before completing the checkout.
-          </Text>
-          <Text as="p" tone="subdued">
+          </SParagraph>
+          <SParagraph color="subdued">
             This helps reduce post-purchase claim and ensure customers are aware
             of the coverage benefits.
-          </Text>
+          </SParagraph>
         </SettingCard>
 
         <SettingCard
-          icon={LocationIcon}
+          icon="location"
           title="Geo Location Target"
           subtitle="Block a specific country from using the widget"
         >
-          <Text as="p" variant="bodySm" tone="subdued">
+          <SParagraph fontSize="small" color="subdued">
             Show the Shipping Protection widget to all countries by default, or
             choose specific countries where it should appear.
-          </Text>
-          <ChoiceList
-            title="Countries"
-            titleHidden
+          </SParagraph>
+          <ReadOnlyChoiceList
+            label="Countries"
+            labelHidden
             choices={[
               { label: "All World", value: "all" },
               { label: "Specific Countries", value: "specific" },
             ]}
-            selected={[cart.geoLocation.length ? "specific" : "all"]}
-            onChange={() => {}}
-            disabled
+            selected={cart.geoLocation.length ? "specific" : "all"}
           />
           {cart.geoLocation.length > 0 && (
-            <BlockStack gap="200">
-              <Text as="span" fontWeight="bold">
-                Countries
-              </Text>
-              <InlineStack gap="200">
+            <SStack gap="small-200">
+              <SText fontWeight="medium">Countries</SText>
+              <div className="flex flex-wrap gap-2">
                 {cart.geoLocation.map((country) => (
-                  <Tag key={country.value}>{country.label}</Tag>
+                  <SChip key={country.value}>{country.label}</SChip>
                 ))}
-              </InlineStack>
-            </BlockStack>
+              </div>
+            </SStack>
           )}
         </SettingCard>
 
-        <SettingCard icon={CodeIcon} title="CSS" subtitle="Add additional CSS">
-          <pre className="overflow-x-auto rounded-lg bg-gray-900 p-3 text-sm text-gray-100">
+        <SettingCard icon="code" title="CSS" subtitle="Add additional CSS">
+          <pre className="overflow-x-auto rounded-pui-control bg-pui-inverse p-3 text-[13px] leading-5 text-pui-surface">
             {cart.css || "/* add your css style */"}
           </pre>
         </SettingCard>
-      </BlockStack>
+      </SStack>
     </TwoColumnLayout>
   );
 };

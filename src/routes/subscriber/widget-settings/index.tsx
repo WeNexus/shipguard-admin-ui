@@ -1,14 +1,14 @@
-import {
-  Banner,
-  BlockStack,
-  Button,
-  Card,
-  Divider,
-  SkeletonBodyText,
-  Tabs,
-  Text,
-} from "@shopify/polaris";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  SBanner,
+  SButton,
+  SDivider,
+  SkeletonText,
+  SParagraph,
+  SSection,
+  SStack,
+  Tabs,
+} from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 import CartPage from "./cart-page";
 import CheckoutPage from "./checkout-page";
@@ -59,85 +59,75 @@ const WidgetSettings = ({ domain }: { domain?: string }) => {
 
   if (loading && !data) {
     return (
-      <Card>
-        <SkeletonBodyText lines={6} />
-      </Card>
+      <SSection>
+        <div aria-busy="true">
+          <SkeletonText lines={6} />
+        </div>
+      </SSection>
     );
   }
 
   if (error || !data) {
     return (
-      <Banner
-        tone="critical"
-        title="Couldn't load this page"
-        action={{
-          content: "Try again",
-          onAction: () => setReloadKey((k) => k + 1),
-        }}
-      >
-        <p>{error}</p>
-      </Banner>
+      <SBanner tone="critical" heading="Couldn't load this page">
+        {error}
+        <SButton
+          slot="secondary-actions"
+          variant="secondary"
+          onClick={() => setReloadKey((k) => k + 1)}
+        >
+          Try again
+        </SButton>
+      </SBanner>
     );
   }
 
   // Checkout Page is Shopify Plus only in the storefront app, so hide it the same way here.
-  const tabs: { id: WidgetPage; content: string; panelID: string }[] = [
-    { id: "cart", content: "Cart Page", panelID: "cart-page-panel" },
+  const tabs: { id: WidgetPage; content: string }[] = [
+    { id: "cart", content: "Cart Page" },
     ...(data.isShopifyPlus
-      ? [
-          {
-            id: "checkout" as const,
-            content: "Checkout Page",
-            panelID: "checkout-page-panel",
-          },
-        ]
+      ? [{ id: "checkout" as const, content: "Checkout Page" }]
       : []),
-    {
-      id: "thankYou",
-      content: "Thank You Page",
-      panelID: "thank-you-page-panel",
-    },
+    { id: "thankYou", content: "Thank You Page" },
   ];
   const page = tabs[selected]?.id ?? "cart";
 
   return (
-    <BlockStack gap="400">
+    <SStack gap="base">
       {data.uninstalled && <StatusBanner copy={UNINSTALLED} />}
 
       {!data.setUp && (
         <StatusBanner copy={NOT_SET_UP}>
-          <div>
-            <Button onClick={() => setShowDefaults((v) => !v)}>
-              {showDefaults
-                ? "Hide starting settings"
-                : "Show starting settings"}
-            </Button>
-          </div>
+          <SButton
+            slot="secondary-actions"
+            variant="secondary"
+            onClick={() => setShowDefaults((v) => !v)}
+          >
+            {showDefaults ? "Hide starting settings" : "Show starting settings"}
+          </SButton>
         </StatusBanner>
       )}
 
       {(data.setUp || showDefaults) && (
-        <Tabs tabs={tabs} selected={selected} onSelect={setSelected}>
-          <div className="mt-4">
-            <BlockStack gap="400">
-              {!data.setUp && (
-                <Banner tone="info">
-                  <p>{DEFAULTS_PREVIEW}</p>
-                </Banner>
-              )}
-              <StoreStatusCard data={data} page={page} />
-              {/* Set the status apart from the settings, so it reads as the answer, not one more card. */}
-              <div className="py-2">
-                <Divider />
-              </div>
-              {page === "cart" && <CartPage data={data} />}
-              {page === "checkout" && <CheckoutPage data={data} />}
-              {page === "thankYou" && <ThankYouPage data={data} />}
-            </BlockStack>
+        <>
+          <Tabs
+            tabs={tabs}
+            selected={selected}
+            onSelect={setSelected}
+            accessibilityLabel="Widget pages"
+          />
+          {!data.setUp && <SBanner tone="info">{DEFAULTS_PREVIEW}</SBanner>}
+          <StoreStatusCard data={data} page={page} />
+          {/* Set the status apart from the settings, so it reads as the answer, not one more card. */}
+          <div className="py-2">
+            <SDivider />
           </div>
-        </Tabs>
+          {page === "cart" && <CartPage data={data} />}
+          {page === "checkout" && <CheckoutPage data={data} />}
+          {page === "thankYou" && <ThankYouPage data={data} />}
+        </>
       )}
-    </BlockStack>
+    </SStack>
   );
 };
 
@@ -148,17 +138,16 @@ const StatusBanner = ({
   copy: StatusCopy;
   children?: ReactNode;
 }) => (
-  <Banner tone={copy.tone} title={copy.title}>
-    <BlockStack gap="200">
-      <Text as="p">{copy.body}</Text>
+  <SBanner tone={copy.tone} heading={copy.title}>
+    <SStack gap="small-200">
+      <SParagraph>{copy.body}</SParagraph>
       {copy.action && (
-        <Text as="p" fontWeight="semibold">
-          What to do: {copy.action}
-        </Text>
+        <SParagraph fontWeight="semibold">What to do: {copy.action}</SParagraph>
       )}
-      {children}
-    </BlockStack>
-  </Banner>
+    </SStack>
+    {/* Direct child of the banner: the button in it names the banner's action slot. */}
+    {children}
+  </SBanner>
 );
 
 export default WidgetSettings;

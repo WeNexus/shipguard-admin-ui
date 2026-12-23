@@ -1,5 +1,4 @@
-import { FormLayout, TextField } from "@shopify/polaris";
-import { ContentIcon } from "@shopify/polaris-icons";
+import { SStack, TextField } from "../../../../components/ui";
 import SettingCard from "./setting-card";
 import PolicyFields from "./policy-fields";
 import type { ClassicContent as ClassicContentData } from "../types";
@@ -7,34 +6,31 @@ import type { ClassicContent as ClassicContentData } from "../types";
 // "Content" card shared by the Cart page (Classic template) and the Checkout page.
 const ClassicContent = ({ content }: { content: ClassicContentData }) => (
   <SettingCard
-    icon={ContentIcon}
+    icon="content"
     title="Content"
     subtitle="Configure what customers see on the widget"
   >
-    <FormLayout>
+    <SStack gap="base">
       <TextField
-        label={<b>Add-on title (Name of the insurance)</b>}
+        label="Add-on title (Name of the insurance)"
         value={content.title}
         maxLength={25}
-        showCharacterCount
         autoComplete="off"
         readOnly
       />
       <TextField
-        label={<b>Enabled description (Upsell description)</b>}
+        label="Enabled description (Upsell description)"
         value={content.enabledDescription}
         multiline={2}
         maxLength={170}
-        showCharacterCount
         autoComplete="off"
         readOnly
       />
       <TextField
-        label={<b>Disabled description (Upsell description)</b>}
+        label="Disabled description (Upsell description)"
         value={content.disabledDescription}
         multiline={2}
         maxLength={170}
-        showCharacterCount
         autoComplete="off"
         readOnly
       />
@@ -43,7 +39,7 @@ const ClassicContent = ({ content }: { content: ClassicContentData }) => (
         policyText={content.policyText}
         policyUrl={content.policyUrl}
       />
-    </FormLayout>
+    </SStack>
   </SettingCard>
 );
 

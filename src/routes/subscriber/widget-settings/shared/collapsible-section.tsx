@@ -1,14 +1,10 @@
-import {
-  Box,
-  Button,
-  Collapsible,
-  Icon,
-  InlineStack,
-  Text,
-  type IconSource,
-} from "@shopify/polaris";
-import { ChevronDownIcon, ChevronUpIcon } from "@shopify/polaris-icons";
 import type { ReactNode } from "react";
+import {
+  Collapsible,
+  SHeading,
+  SIcon,
+  type IconType,
+} from "../../../../components/ui";
 
 // Accordion row used by the Standard-template and Thank-you "Content" cards.
 const CollapsibleSection = ({
@@ -21,44 +17,41 @@ const CollapsibleSection = ({
   children,
 }: {
   id: string;
-  icon: IconSource;
+  icon: IconType;
   title: string;
   open: boolean;
   onToggle: () => void;
   action?: ReactNode;
   children: ReactNode;
 }) => (
-  <div
-    className={`rounded-lg border ${
-      open ? "border-green-300 bg-green-50" : "border-gray-200 bg-gray-50"
-    }`}
-  >
-    <div className="cursor-pointer p-3" onClick={onToggle}>
-      <InlineStack align="space-between" blockAlign="center" wrap={false}>
-        <InlineStack gap="200" blockAlign="center" wrap={false}>
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-white">
-            <Icon source={icon} tone="subdued" />
-          </div>
-          <Text as="h4" variant="headingMd">
-            {title}
-          </Text>
-        </InlineStack>
-        <InlineStack gap="100" blockAlign="center">
-          {action}
-          <Button
-            variant="tertiary"
-            icon={open ? ChevronUpIcon : ChevronDownIcon}
-            accessibilityLabel={open ? "Collapse" : "Expand"}
-            ariaExpanded={open}
-            ariaControls={id}
-          />
-        </InlineStack>
-      </InlineStack>
+  <div className="rounded-pui-control border border-pui-border bg-pui-surface-subdued">
+    <div
+      className="flex cursor-pointer items-center justify-between gap-2 p-3"
+      onClick={onToggle}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pui-badge bg-pui-surface">
+          <SIcon type={icon} color="subdued" />
+        </div>
+        <SHeading>{title}</SHeading>
+      </div>
+      <div className="flex items-center gap-1">
+        {action}
+        {/* No handler: the click bubbles to the header, which toggles once. A plain button because
+            `s-button` cannot carry aria-expanded / aria-controls. */}
+        <button
+          type="button"
+          aria-label={title}
+          aria-expanded={open}
+          aria-controls={id}
+          className="flex size-7 items-center justify-center rounded-full hover:bg-pui-hover focus-visible:outline-2 focus-visible:outline-pui-focus"
+        >
+          <SIcon type={open ? "chevron-up" : "chevron-down"} />
+        </button>
+      </div>
     </div>
     <Collapsible id={id} open={open}>
-      <div className="rounded-b-lg bg-white p-3">
-        <Box>{children}</Box>
-      </div>
+      <div className="rounded-b-pui-control bg-pui-surface p-3">{children}</div>
     </Collapsible>
   </div>
 );

@@ -1,15 +1,15 @@
-import {
-  BlockStack,
-  Card,
-  Divider,
-  Icon,
-  InlineStack,
-  Text,
-  type IconSource,
-} from "@shopify/polaris";
 import type { ReactNode } from "react";
+import {
+  SDivider,
+  SHeading,
+  SIcon,
+  SSection,
+  SStack,
+  SText,
+  type IconType,
+} from "../../../../components/ui";
 
-// Mirrors the storefront app's `WidgetSettingHeadingComp`: green icon tile, title, subtitle, divider.
+// Mirrors the storefront app's `WidgetSettingHeadingComp`: icon tile, title, subtitle, divider.
 const SettingCard = ({
   icon,
   title,
@@ -17,36 +17,34 @@ const SettingCard = ({
   action,
   children,
 }: {
-  icon: IconSource;
+  icon: IconType;
   title: ReactNode;
   subtitle?: string;
   action?: ReactNode;
   children: ReactNode;
 }) => (
-  <Card>
-    <BlockStack gap="400">
-      <InlineStack align="space-between" blockAlign="center" wrap={false}>
-        <InlineStack gap="300" blockAlign="center" wrap={false}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-green-100">
-            <Icon source={icon} tone="success" />
+  <SSection>
+    <SStack gap="base">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-pui-control bg-pui-surface-subdued">
+            <SIcon type={icon} />
           </div>
-          <BlockStack gap="050">
-            <Text as="h3" variant="headingSm">
-              {title}
-            </Text>
+          <div className="min-w-0">
+            <SHeading>{title}</SHeading>
             {subtitle && (
-              <Text as="p" variant="bodySm" tone="subdued">
+              <SText color="subdued" fontSize="small">
                 {subtitle}
-              </Text>
+              </SText>
             )}
-          </BlockStack>
-        </InlineStack>
+          </div>
+        </div>
         {action}
-      </InlineStack>
-      <Divider />
+      </div>
+      <SDivider />
       {children}
-    </BlockStack>
-  </Card>
+    </SStack>
+  </SSection>
 );
 
 export default SettingCard;
