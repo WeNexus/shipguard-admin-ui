@@ -1,25 +1,33 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Button,
-  Card,
   Collapsible,
-  DataTable,
-  Divider,
-  InlineGrid,
-  InlineStack,
-  Link,
-  SkeletonBodyText,
-  Text,
-  Thumbnail,
-} from "@shopify/polaris";
+  SBadge,
+  SBanner,
+  SButton,
+  SDivider,
+  SHeading,
+  SLink,
+  SParagraph,
+  SSection,
+  SStack,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  SThumbnail,
+  SkeletonText,
+} from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 import { formatDate } from "../app-subscription/copy";
 import { CHECK_COPY, PRICE_TYPE_LABEL, SYNC_STATUS } from "./copy";
-import type { StoreProduct, StoreProductDetail, StoreProductResync } from "./types";
+import type {
+  StoreProduct,
+  StoreProductDetail,
+  StoreProductResync,
+} from "./types";
 
 /**
  * Product tab — the ShipGuard protection product as Shopify, the storefront and our records each
@@ -58,40 +66,43 @@ const Product = ({ domain }: { domain?: string }) => {
 
   if (loading && !data) {
     return (
-      <Card>
-        <SkeletonBodyText lines={8} />
-      </Card>
+      <SSection>
+        <div aria-busy="true">
+          <SkeletonText lines={8} />
+        </div>
+      </SSection>
     );
   }
 
   if (error || !data) {
     return (
-      <Banner
-        tone="critical"
-        title="Couldn't load this page"
-        action={{ content: "Try again", onAction: recheck }}
-      >
-        <p>{error}</p>
-      </Banner>
+      <SBanner tone="critical" heading="Couldn't load this page">
+        <SParagraph>{error}</SParagraph>
+        <SButton slot="secondary-actions" onClick={recheck}>
+          Try again
+        </SButton>
+      </SBanner>
     );
   }
 
   return (
-    <BlockStack gap="400">
+    <SStack gap="base">
       <ChecksBanner data={data} loading={loading} onRecheck={recheck} />
       <Resync domain={domain!} data={data} onQueued={recheck} />
-      <InlineGrid columns={{ xs: 1, md: 2 }} gap="400" alignItems="start">
-        {data.product ? (
-          <ProductCard product={data.product} expected={data.expected} />
-        ) : (
-          <NoProductCard data={data} />
-        )}
-        <BlockStack gap="400">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <div className="min-w-0">
+          {data.product ? (
+            <ProductCard product={data.product} expected={data.expected} />
+          ) : (
+            <NoProductCard data={data} />
+          )}
+        </div>
+        <SStack gap="base">
           <StatsCard data={data} />
           <SettingsCard data={data} />
           <LastSyncCard data={data} />
-        </BlockStack>
-      </InlineGrid>
+        </SStack>
+      </div>
       {data.product && (
         <VariantsCard
           product={data.product}
@@ -100,7 +111,7 @@ const Product = ({ domain }: { domain?: string }) => {
         />
       )}
       <TechnicalDetails data={data} />
-    </BlockStack>
+    </SStack>
   );
 };
 
@@ -113,63 +124,63 @@ const ChecksBanner = ({
   loading: boolean;
   onRecheck: () => void;
 }) => {
-  const footer = (
-    <InlineStack gap="200" blockAlign="center">
-      <Text as="span" variant="bodySm" tone="subdued">
-        Checked with Shopify at {new Date(data.checkedAt).toLocaleTimeString()}
-      </Text>
-      <Button size="slim" loading={loading} onClick={onRecheck}>
-        Check again
-      </Button>
-    </InlineStack>
+  const checkedAt = (
+    <SText color="subdued">
+      Checked with Shopify at {new Date(data.checkedAt).toLocaleTimeString()}
+    </SText>
+  );
+  const checkAgain = (
+    <SButton slot="secondary-actions" loading={loading} onClick={onRecheck}>
+      Check again
+    </SButton>
   );
 
   if (data.checks.length === 0) {
     return (
-      <Banner tone="success" title="Protection product looks healthy">
-        <BlockStack gap="200">
-          <Text as="p">
+      <SBanner tone="success" heading="Protection product looks healthy">
+        <SStack gap="small-200">
+          <SParagraph>
             The product exists, is active on the Online Store, and matches what
-            the storefront was given. If protection still isn't added, the
-            cause is likely in the theme (see Widget Settings).
-          </Text>
-          {footer}
-        </BlockStack>
-      </Banner>
+            the storefront was given. If protection still isn't added, the cause
+            is likely in the theme (see Widget Settings).
+          </SParagraph>
+          {checkedAt}
+        </SStack>
+        {checkAgain}
+      </SBanner>
     );
   }
 
   const worst = data.checks[0].severity;
   return (
-    <Banner
+    <SBanner
       tone={worst}
-      title={`${data.checks.length} thing${data.checks.length === 1 ? "" : "s"} to look at`}
+      heading={`${data.checks.length} thing${data.checks.length === 1 ? "" : "s"} to look at`}
     >
-      <BlockStack gap="300">
+      <SStack gap="small">
         {data.checks.map((check) => {
           const copy = CHECK_COPY[check.code];
           return (
-            <BlockStack gap="100" key={check.code}>
-              <InlineStack gap="200" blockAlign="center">
-                <Badge tone={check.severity}>{check.severity}</Badge>
-                <Text as="span" fontWeight="semibold">
-                  {copy?.title ?? check.code}
-                </Text>
-              </InlineStack>
+            <SStack gap="small-300" key={check.code}>
+              <SStack direction="inline" gap="small-200" alignItems="center">
+                <SBadge tone={check.severity}>{check.severity}</SBadge>
+                <SText fontWeight="semibold">{copy?.title ?? check.code}</SText>
+              </SStack>
               {copy && (
                 <>
-                  <Text as="p">{copy.body}</Text>
-                  <Text as="p" tone="subdued">
+                  <SParagraph>{copy.body}</SParagraph>
+                  <SParagraph color="subdued">
                     What to do: {copy.action}
-                  </Text>
+                  </SParagraph>
                 </>
               )}
-            </BlockStack>
+            </SStack>
           );
         })}
-        {footer}
-      </BlockStack>
-    </Banner>
+        {checkedAt}
+      </SStack>
+      {checkAgain}
+    </SBanner>
   );
 };
 
@@ -188,9 +199,10 @@ const Resync = ({
 }) => {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<
-    { tone: "success" | "info" | "critical"; text: string } | null
-  >(null);
+  const [result, setResult] = useState<{
+    tone: "success" | "info" | "critical";
+    text: string;
+  } | null>(null);
 
   const suggested = data.checks.some((c) => CHECK_COPY[c.code]?.resyncFixes);
   const blocked = data.uninstalled || !data.config.setUp;
@@ -204,13 +216,22 @@ const Resync = ({
       .then((res) => {
         setResult(
           res.alreadyQueued
-            ? { tone: "info", text: "A sync was already queued — no new one started. Check again in a minute." }
-            : { tone: "success", text: "Re-sync queued. It usually finishes within a minute — then click “Check again”." },
+            ? {
+                tone: "info",
+                text: "A sync was already queued — no new one started. Check again in a minute.",
+              }
+            : {
+                tone: "success",
+                text: "Re-sync queued. It usually finishes within a minute — then click “Check again”.",
+              },
         );
         onQueued();
       })
       .catch((err) =>
-        setResult({ tone: "critical", text: err?.message ?? "Re-sync failed to start" }),
+        setResult({
+          tone: "critical",
+          text: err?.message ?? "Re-sync failed to start",
+        }),
       )
       .finally(() => {
         setBusy(false);
@@ -219,22 +240,20 @@ const Resync = ({
   };
 
   return (
-    <Card>
-      <BlockStack gap="300">
-        <InlineStack align="space-between" blockAlign="center" gap="200">
-          <BlockStack gap="100">
-            <Text as="h3" variant="headingMd">
-              Re-sync product
-            </Text>
-            <Text as="p" tone="subdued">
+    <SSection>
+      <SStack gap="small">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SStack gap="small-300">
+            <SHeading>Re-sync product</SHeading>
+            <SParagraph color="subdued">
               Rebuilds the protection product in Shopify from the merchant's
               saved settings: recreates price options, fixes SKU, status, tags
               and image, removes duplicates. It does not fix a changed handle or
               a missing Online Store channel.
-            </Text>
-          </BlockStack>
+            </SParagraph>
+          </SStack>
           {!confirming && (
-            <Button
+            <SButton
               variant={suggested ? "primary" : "secondary"}
               disabled={blocked}
               onClick={() => {
@@ -243,34 +262,41 @@ const Resync = ({
               }}
             >
               Re-sync product
-            </Button>
+            </SButton>
           )}
-        </InlineStack>
+        </div>
         {confirming && (
-          <Banner tone="warning" title="Re-sync this store's protection product?">
-            <BlockStack gap="200">
-              <Text as="p">
+          <SBanner
+            tone="warning"
+            heading="Re-sync this store's protection product?"
+          >
+            <SStack gap="small-200">
+              <SParagraph>
                 Every price option is recreated with a new id. Shoppers who
                 already have protection in their cart may need to add it again.
-              </Text>
-              <InlineStack gap="200">
-                <Button variant="primary" loading={busy} onClick={run}>
+              </SParagraph>
+              <SStack direction="inline" gap="small-200">
+                <SButton variant="primary" loading={busy} onClick={run}>
                   Yes, re-sync
-                </Button>
-                <Button disabled={busy} onClick={() => setConfirming(false)}>
+                </SButton>
+                <SButton disabled={busy} onClick={() => setConfirming(false)}>
                   Cancel
-                </Button>
-              </InlineStack>
-            </BlockStack>
-          </Banner>
+                </SButton>
+              </SStack>
+            </SStack>
+          </SBanner>
         )}
         {result && (
-          <Banner tone={result.tone} onDismiss={() => setResult(null)}>
-            <p>{result.text}</p>
-          </Banner>
+          <SBanner
+            tone={result.tone}
+            dismissible
+            onDismiss={() => setResult(null)}
+          >
+            <SParagraph>{result.text}</SParagraph>
+          </SBanner>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
@@ -283,47 +309,49 @@ const ProductCard = ({
 }) => {
   const handleOk = product.handle === expected.handle;
   return (
-    <Card>
-      <BlockStack gap="300">
-        <InlineStack gap="300" blockAlign="center" wrap={false}>
+    <SSection>
+      <SStack gap="small">
+        <div className="flex items-center gap-3">
           {product.imageUrl && (
-            <Thumbnail source={product.imageUrl} alt="" size="small" />
+            <SThumbnail src={product.imageUrl} alt="" size="small" />
           )}
-          <BlockStack gap="100">
-            <InlineStack gap="200" blockAlign="center">
-              <Text as="h3" variant="headingMd">
-                {product.title}
-              </Text>
-              <Badge tone={product.status === "ACTIVE" ? "success" : "critical"}>
+          <SStack gap="small-300">
+            <SStack direction="inline" gap="small-200" alignItems="center">
+              <SHeading>{product.title}</SHeading>
+              <SBadge
+                tone={product.status === "ACTIVE" ? "success" : "critical"}
+              >
                 {product.status}
-              </Badge>
-            </InlineStack>
-            <InlineStack gap="300">
-              <Link url={product.adminUrl} target="_blank">
+              </SBadge>
+            </SStack>
+            <SStack direction="inline" gap="small">
+              <SLink href={product.adminUrl} target="_blank">
                 Open in Shopify admin
-              </Link>
+              </SLink>
               {product.onlineStoreUrl && (
-                <Link url={product.onlineStoreUrl} target="_blank">
+                <SLink href={product.onlineStoreUrl} target="_blank">
                   View on store
-                </Link>
+                </SLink>
               )}
-            </InlineStack>
-          </BlockStack>
-        </InlineStack>
-        <Divider />
+            </SStack>
+          </SStack>
+        </div>
+        <SDivider />
         <Row label="Handle">
-          {product.handle}{" "}
-          {handleOk ? (
-            <Badge tone="success">correct</Badge>
-          ) : (
-            <Badge tone="critical">{`expected ${expected.handle}`}</Badge>
-          )}
+          <div className="flex flex-wrap items-center gap-x-2">
+            {product.handle}
+            {handleOk ? (
+              <SBadge tone="success">correct</SBadge>
+            ) : (
+              <SBadge tone="critical">{`expected ${expected.handle}`}</SBadge>
+            )}
+          </div>
         </Row>
         <Row label="Online Store">
           {product.onlineStorePublished ? (
-            <Badge tone="success">Published</Badge>
+            <SBadge tone="success">Published</SBadge>
           ) : (
-            <Badge tone="critical">Not published</Badge>
+            <SBadge tone="critical">Not published</SBadge>
           )}
         </Row>
         <Row label="Sales channels">
@@ -343,49 +371,45 @@ const ProductCard = ({
         <Row label="Published">{formatDate(product.publishedAt)}</Row>
         <Row label="Created">{formatDate(product.createdAt)}</Row>
         <Row label="Last updated">{formatDate(product.updatedAt)}</Row>
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
 /** "Nothing here" is the finding — say so, and show what the SKU search did turn up. */
 const NoProductCard = ({ data }: { data: StoreProduct }) => (
-  <Card>
-    <BlockStack gap="200">
-      <InlineStack gap="200" blockAlign="center">
-        <Text as="h3" variant="headingMd">
-          No protection product found
-        </Text>
-        <Badge tone="critical">Missing</Badge>
-      </InlineStack>
-      <Text as="p" tone="subdued">
+  <SSection heading="No protection product found">
+    <SBadge slot="accessory" tone="critical">
+      Missing
+    </SBadge>
+    <SStack gap="small-200">
+      <SParagraph color="subdued">
         {data.lookups === null
           ? "Shopify couldn't be asked, so the product wasn't checked."
           : data.lookups.matches.length > 0
             ? "Nothing uses the expected handle, but these products carry the protection SKU:"
             : `No product has the handle “${data.expected.handle}” or the SKU “${data.expected.sku}”.`}
-      </Text>
+      </SParagraph>
       {data.lookups?.matches.map((m) => (
-        <Text as="p" key={m.id}>
+        <SParagraph key={m.id}>
           {m.title} — handle “{m.handle}” ({m.status})
-        </Text>
+        </SParagraph>
       ))}
-    </BlockStack>
-  </Card>
+    </SStack>
+  </SSection>
 );
 
 const StatsCard = ({ data }: { data: StoreProduct }) => {
   const { stats, config } = data;
   const rate =
     stats.ordersLast30Days > 0
-      ? Math.round((stats.protectedOrdersLast30Days / stats.ordersLast30Days) * 100)
+      ? Math.round(
+          (stats.protectedOrdersLast30Days / stats.ordersLast30Days) * 100,
+        )
       : null;
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Text as="h3" variant="headingMd">
-          Last 30 days
-        </Text>
+    <SSection heading="Last 30 days">
+      <SStack gap="small">
         <Row label="Orders">{stats.ordersLast30Days}</Row>
         <Row label="With protection">
           {stats.protectedOrdersLast30Days}
@@ -396,22 +420,19 @@ const StatsCard = ({ data }: { data: StoreProduct }) => {
             ? `${stats.lastProtectedOrder.name} on ${formatDate(stats.lastProtectedOrder.date)} — ${stats.lastProtectedOrder.fee} ${config.currencyCode}`
             : "Never"}
         </Row>
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
 const SettingsCard = ({ data }: { data: StoreProduct }) => {
   const c = data.config;
   const onOff = (on: boolean) => (
-    <Badge tone={on ? "success" : undefined}>{on ? "On" : "Off"}</Badge>
+    <SBadge tone={on ? "success" : undefined}>{on ? "On" : "Off"}</SBadge>
   );
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Text as="h3" variant="headingMd">
-          Merchant settings
-        </Text>
+    <SSection heading="Merchant settings">
+      <SStack gap="small">
         <Row label="Cart widget">{onOff(c.cartWidgetPublished)}</Row>
         <Row label="Checkout widget">{onOff(c.checkoutWidgetPublished)}</Row>
         <Row label="Thank-you widget">{onOff(c.thankYouWidgetPublished)}</Row>
@@ -428,48 +449,51 @@ const SettingsCard = ({ data }: { data: StoreProduct }) => {
         )}
         {c.insurancePriceType === "FIXED_MULTIPLE" && (
           <Row label="Tiers">
-            <BlockStack gap="050">
+            <div className="flex flex-col gap-0.5">
               {c.fixedMultiplePlan.map((t, i) => (
                 <span key={i}>
                   {`${t.cartMinPrice}–${t.cartMaxPrice} → ${t.protectionFees} ${c.currencyCode}`}
                 </span>
               ))}
-            </BlockStack>
+            </div>
           </Row>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
 const LastSyncCard = ({ data }: { data: StoreProduct }) => {
   const sync = data.lastSync;
-  const status = sync ? (SYNC_STATUS[sync.status] ?? { label: sync.status }) : null;
+  const status = sync
+    ? (SYNC_STATUS[sync.status] ?? { label: sync.status })
+    : null;
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Text as="h3" variant="headingMd">
-          Last sync
-        </Text>
+    <SSection heading="Last sync">
+      <SStack gap="small">
         {!sync || !status ? (
-          <Text as="p" tone="subdued">
+          <SParagraph color="subdued">
             No sync has run for this store yet.
-          </Text>
+          </SParagraph>
         ) : (
           <>
             <Row label="Result">
-              <Badge tone={status.tone}>{status.label}</Badge>
+              <SBadge tone={status.tone}>{status.label}</SBadge>
             </Row>
-            <Row label="Started">{new Date(sync.createdAt).toLocaleString()}</Row>
+            <Row label="Started">
+              {new Date(sync.createdAt).toLocaleString()}
+            </Row>
             <Row label="Finished">
-              {sync.completedAt ? new Date(sync.completedAt).toLocaleString() : "—"}
+              {sync.completedAt
+                ? new Date(sync.completedAt).toLocaleString()
+                : "—"}
             </Row>
             <Row label="Attempts">{`${sync.attempts} of ${sync.maxAttempts}`}</Row>
             {sync.lastError && <Row label="Error">{sync.lastError}</Row>}
           </>
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
@@ -483,40 +507,58 @@ const VariantsCard = ({
   expectedSku: string;
 }) => {
   const yesNo = (v: boolean | null) => (v === null ? "—" : v ? "Yes" : "No");
-  const rows = product.variants.map((v) => [
-    v.title,
-    `${v.price} ${currency}`,
-    v.sku === expectedSku ? v.sku : <Text as="span" tone="critical">{v.sku || "(none)"}</Text>,
-    v.availableForSale ? "Yes" : <Text as="span" tone="critical">No</Text>,
-    v.tracked ? `Tracked, ${v.inventoryPolicy === "DENY" ? "stop at 0" : "continue"}` : "Not tracked",
-    yesNo(v.requiresShipping),
-    yesNo(v.taxable),
-    v.inStorefrontMetafield ? "Yes" : <Text as="span" tone="caution">No</Text>,
-    v.numericId,
-  ]);
   return (
-    <Card padding="0">
-      <Box padding="400">
-        <Text as="h3" variant="headingMd">
-          Price options ({product.variants.length})
-        </Text>
-      </Box>
-      <DataTable
-        columnContentTypes={["text", "text", "text", "text", "text", "text", "text", "text", "text"]}
-        headings={[
-          "Title",
-          "Price",
-          "SKU",
-          "Can buy",
-          "Inventory",
-          "Needs shipping",
-          "Taxable",
-          "Storefront knows it",
-          "Variant ID",
-        ]}
-        rows={rows}
-      />
-    </Card>
+    <SSection
+      padding="none"
+      heading={`Price options (${product.variants.length})`}
+    >
+      <STable>
+        <STableHeaderRow>
+          <STableHeader listSlot="primary">Title</STableHeader>
+          <STableHeader>Price</STableHeader>
+          <STableHeader>SKU</STableHeader>
+          <STableHeader>Can buy</STableHeader>
+          <STableHeader>Inventory</STableHeader>
+          <STableHeader>Needs shipping</STableHeader>
+          <STableHeader>Taxable</STableHeader>
+          <STableHeader>Storefront knows it</STableHeader>
+          <STableHeader>Variant ID</STableHeader>
+        </STableHeaderRow>
+        <STableBody>
+          {product.variants.map((v) => (
+            <STableRow key={v.numericId}>
+              <STableCell>{v.title}</STableCell>
+              <STableCell>{`${v.price} ${currency}`}</STableCell>
+              <STableCell>
+                {v.sku === expectedSku ? (
+                  v.sku
+                ) : (
+                  <SText tone="critical">{v.sku || "(none)"}</SText>
+                )}
+              </STableCell>
+              <STableCell>
+                {v.availableForSale ? "Yes" : <SText tone="critical">No</SText>}
+              </STableCell>
+              <STableCell>
+                {v.tracked
+                  ? `Tracked, ${v.inventoryPolicy === "DENY" ? "stop at 0" : "continue"}`
+                  : "Not tracked"}
+              </STableCell>
+              <STableCell>{yesNo(v.requiresShipping)}</STableCell>
+              <STableCell>{yesNo(v.taxable)}</STableCell>
+              <STableCell>
+                {v.inStorefrontMetafield ? (
+                  "Yes"
+                ) : (
+                  <SText tone="caution">No</SText>
+                )}
+              </STableCell>
+              <STableCell>{v.numericId}</STableCell>
+            </STableRow>
+          ))}
+        </STableBody>
+      </STable>
+    </SSection>
   );
 };
 
@@ -525,21 +567,23 @@ const TechnicalDetails = ({ data }: { data: StoreProduct }) => {
   const [open, setOpen] = useState(data.shopifyError !== null);
   const sf = data.storefrontMetafields;
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Button
-          variant="plain"
-          disclosure={open ? "up" : "down"}
+    <SSection>
+      <div>
+        <SButton
+          variant="tertiary"
+          icon={open ? "chevron-up" : "chevron-down"}
           onClick={() => setOpen((o) => !o)}
         >
           Technical details (for developers)
-        </Button>
+        </SButton>
         <Collapsible id="product-technical-details" open={open}>
-          <BlockStack gap="200">
+          <div className="flex flex-col gap-2 pt-3">
             <Row label="Checks">
               {data.checks.map((c) => c.code).join(", ") || "none"}
             </Row>
-            <Row label="Saved product id">{data.config.savedProductId ?? "—"}</Row>
+            <Row label="Saved product id">
+              {data.config.savedProductId ?? "—"}
+            </Row>
             <Row label="Saved id found">
               {data.lookups?.savedIdFound === null || !data.lookups
                 ? "—"
@@ -558,32 +602,38 @@ const TechnicalDetails = ({ data }: { data: StoreProduct }) => {
               {sf?.variantIds?.join(", ") || "—"}
             </Row>
             <Row label="Storefront data updated">
-              {sf?.variantsUpdatedAt ? new Date(sf.variantsUpdatedAt).toLocaleString() : "—"}
+              {sf?.variantsUpdatedAt
+                ? new Date(sf.variantsUpdatedAt).toLocaleString()
+                : "—"}
             </Row>
             <Row label="Storefront switches">
               {sf
                 ? `cart ${String(sf.cartEnabled)}, checkout ${String(sf.checkoutEnabled)}`
                 : "—"}
             </Row>
-            {data.lastSync && <Row label="Last sync job">{data.lastSync.jobId}</Row>}
-            {data.shopifyError && <Row label="Shopify error">{data.shopifyError}</Row>}
-            <Row label="Checked at">{new Date(data.checkedAt).toLocaleString()}</Row>
-          </BlockStack>
+            {data.lastSync && (
+              <Row label="Last sync job">{data.lastSync.jobId}</Row>
+            )}
+            {data.shopifyError && (
+              <Row label="Shopify error">{data.shopifyError}</Row>
+            )}
+            <Row label="Checked at">
+              {new Date(data.checkedAt).toLocaleString()}
+            </Row>
+          </div>
         </Collapsible>
-      </BlockStack>
-    </Card>
+      </div>
+    </SSection>
   );
 };
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <InlineStack gap="400" wrap={false} blockAlign="start">
-    <Box minWidth="140px">
-      <Text as="span" tone="subdued">
-        {label}
-      </Text>
-    </Box>
+  <div className="flex items-start gap-4 font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text">
+    <div className="w-[140px] shrink-0">
+      <SText color="subdued">{label}</SText>
+    </div>
     <div className="break-words min-w-0">{children}</div>
-  </InlineStack>
+  </div>
 );
 
 export default Product;

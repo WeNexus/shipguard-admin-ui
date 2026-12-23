@@ -1,19 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Button,
-  Card,
   Collapsible,
-  Divider,
-  InlineGrid,
-  InlineStack,
-  ProgressBar,
-  SkeletonBodyText,
-  Text,
-} from "@shopify/polaris";
+  SBadge,
+  SBanner,
+  SButton,
+  SParagraph,
+  SProgress,
+  SSection,
+  SStack,
+  SText,
+  SkeletonText,
+} from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 import { describeVerdict, formatDate, HISTORY_STATUS, usd } from "./copy";
 import type { StoreBilling, StoreBillingSubscription } from "./types";
@@ -54,22 +51,23 @@ const AppSubscription = ({ domain }: { domain?: string }) => {
 
   if (loading && !data) {
     return (
-      <Card>
-        <SkeletonBodyText lines={6} />
-      </Card>
+      <SSection>
+        <div aria-busy="true">
+          <SkeletonText lines={6} />
+        </div>
+      </SSection>
     );
   }
 
   // The request itself failed — distinct from "Shopify didn't answer", which arrives as a verdict.
   if (error || !data) {
     return (
-      <Banner
-        tone="critical"
-        title="Couldn't load this page"
-        action={{ content: "Try again", onAction: recheck }}
-      >
-        <p>{error}</p>
-      </Banner>
+      <SBanner tone="critical" heading="Couldn't load this page">
+        <SParagraph>{error}</SParagraph>
+        <SButton slot="secondary-actions" onClick={recheck}>
+          Try again
+        </SButton>
+      </SBanner>
     );
   }
 
@@ -82,20 +80,18 @@ const AppSubscription = ({ domain }: { domain?: string }) => {
   );
 
   return (
-    <BlockStack gap="400">
+    <SStack gap="base">
       <VerdictBanner data={data} loading={loading} onRecheck={recheck} />
-      <InlineGrid
-        columns={{ xs: 1, md: main ? 2 : 1 }}
-        gap="400"
-        alignItems="start"
+      <div
+        className={`grid grid-cols-1 items-start gap-4 ${main ? "md:grid-cols-2" : ""}`}
       >
-        {main}
-        <BlockStack gap="400">
+        {main && <div className="min-w-0">{main}</div>}
+        <SStack gap="base">
           <HistoryCard data={data} />
           <TechnicalDetails data={data} />
-        </BlockStack>
-      </InlineGrid>
-    </BlockStack>
+        </SStack>
+      </div>
+    </SStack>
   );
 };
 
@@ -110,25 +106,23 @@ const VerdictBanner = ({
 }) => {
   const copy = describeVerdict(data);
   return (
-    <Banner tone={copy.tone} title={copy.title}>
-      <BlockStack gap="200">
-        <Text as="p">{copy.body}</Text>
+    <SBanner tone={copy.tone} heading={copy.title}>
+      <SStack gap="small-200">
+        <SParagraph>{copy.body}</SParagraph>
         {copy.action && (
-          <Text as="p" fontWeight="semibold">
+          <SParagraph fontWeight="semibold">
             What to do: {copy.action}
-          </Text>
+          </SParagraph>
         )}
-        <InlineStack gap="200" blockAlign="center">
-          <Text as="span" variant="bodySm" tone="subdued">
-            Checked with Shopify at{" "}
-            {new Date(data.checkedAt).toLocaleTimeString()}
-          </Text>
-          <Button size="slim" loading={loading} onClick={onRecheck}>
-            Check again
-          </Button>
-        </InlineStack>
-      </BlockStack>
-    </Banner>
+        <SText color="subdued">
+          Checked with Shopify at{" "}
+          {new Date(data.checkedAt).toLocaleTimeString()}
+        </SText>
+      </SStack>
+      <SButton slot="secondary-actions" loading={loading} onClick={onRecheck}>
+        Check again
+      </SButton>
+    </SBanner>
   );
 };
 
@@ -145,30 +139,30 @@ const PlanWarnings = ({
   return (
     <>
       {subscription.test && (
-        <Banner tone="warning" title="This is a test charge">
-          <p>
+        <SBanner tone="warning" heading="This is a test charge">
+          <SParagraph>
             Shopify is not billing the merchant real money for this
             subscription. Normal for development stores; on a live store it
             needs a developer to look.
-          </p>
-        </Banner>
+          </SParagraph>
+        </SBanner>
       )}
       {subscription.restrictsCheckoutWidget && (
-        <Banner tone="info" title="Standard plan limits">
-          <p>
+        <SBanner tone="info" heading="Standard plan limits">
+          <SParagraph>
             The checkout widget and location-based settings are turned off on
             the Standard plan. If the merchant says these don't work, this is
             why — they need Plus or Pay As You Go.
-          </p>
-        </Banner>
+          </SParagraph>
+        </SBanner>
       )}
       {inTrial && (
-        <Banner tone="info" title="In free trial">
-          <p>
+        <SBanner tone="info" heading="In free trial">
+          <SParagraph>
             Free trial until {formatDate(subscription.trialEndsAt)}. The first
             bill comes after that.
-          </p>
-        </Banner>
+          </SParagraph>
+        </SBanner>
       )}
     </>
   );
@@ -183,24 +177,22 @@ const PlanCard = ({
   const cap = subscription.usageCap;
 
   return (
-    <BlockStack gap="400">
+    <SStack gap="base">
       <PlanWarnings subscription={subscription} />
-      <Card>
-        <BlockStack gap="300">
-          <InlineStack gap="200" blockAlign="center">
-            <Text as="h3" variant="headingMd">
-              {subscription.planName} plan
-            </Text>
-            <Badge tone="success">Active</Badge>
-          </InlineStack>
-          <Divider />
+      <SSection heading={`${subscription.planName} plan`}>
+        <SBadge slot="accessory" tone="success">
+          Active
+        </SBadge>
+        <SStack gap="small">
           <Row label="Monthly price">
             {usd(subscription.monthlyPrice)}
             {discounted && (
-              <Text as="span" tone="subdued">
+              <>
                 {" "}
-                (discounted from {usd(subscription.listPrice)})
-              </Text>
+                <SText color="subdued">
+                  (discounted from {usd(subscription.listPrice)})
+                </SText>
+              </>
             )}
           </Row>
           <Row label="Per-order fee">
@@ -208,30 +200,26 @@ const PlanCard = ({
           </Row>
           {subscription.hasUsageCharge && (
             <Row label="Per-order fees this cycle">
-              <BlockStack gap="100">
+              <SStack gap="small-300">
                 <span>
                   {usd(subscription.usageUsed)}
                   {cap !== null && ` of ${usd(cap)} limit`}
                 </span>
                 {cap !== null && cap > 0 && (
-                  <ProgressBar
-                    size="small"
-                    progress={Math.min(
-                      100,
-                      (subscription.usageUsed / cap) * 100,
-                    )}
-                    tone={
-                      subscription.usageUsed >= cap ? "critical" : "primary"
-                    }
+                  <SProgress
+                    accessibilityLabel="Per-order fees this cycle"
+                    max={cap}
+                    value={Math.min(cap, subscription.usageUsed)}
+                    tone={subscription.usageUsed >= cap ? "critical" : "auto"}
                   />
                 )}
                 {cap !== null && subscription.usageUsed >= cap && (
-                  <Text as="span" tone="critical">
+                  <SText tone="critical">
                     Limit reached — Shopify won't allow more per-order fees
                     until the next cycle.
-                  </Text>
+                  </SText>
                 )}
-              </BlockStack>
+              </SStack>
             </Row>
           )}
           <Row label="Next bill">
@@ -240,29 +228,24 @@ const PlanCard = ({
           <Row label="Subscribed since">
             {formatDate(subscription.createdAt)}
           </Row>
-        </BlockStack>
-      </Card>
-    </BlockStack>
+        </SStack>
+      </SSection>
+    </SStack>
   );
 };
 
 /** Said out loud, not left as an empty card — "nothing here" is the finding. */
 const NoSubscriptionCard = () => {
   return (
-    <Card>
-      <BlockStack gap="200">
-        <InlineStack gap="200" blockAlign="center">
-          <Text as="h3" variant="headingMd">
-            No active subscription
-          </Text>
-          <Badge tone="critical">None</Badge>
-        </InlineStack>
-        <Text as="p" tone="subdued">
-          Shopify has no active subscription for this store right now. See the
-          message above for what that means for this merchant.
-        </Text>
-      </BlockStack>
-    </Card>
+    <SSection heading="No active subscription">
+      <SBadge slot="accessory" tone="critical">
+        None
+      </SBadge>
+      <SParagraph color="subdued">
+        Shopify has no active subscription for this store right now. See the
+        message above for what that means for this merchant.
+      </SParagraph>
+    </SSection>
   );
 };
 
@@ -271,15 +254,12 @@ const HistoryCard = ({ data }: { data: StoreBilling }) => {
     return null;
 
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Text as="h3" variant="headingMd">
-          Recent subscriptions
-        </Text>
+    <SSection heading="Recent subscriptions">
+      <SStack gap="small">
         {data.history.length === 0 ? (
-          <Text as="p" tone="subdued">
+          <SParagraph color="subdued">
             Shopify has no record of this store ever subscribing.
-          </Text>
+          </SParagraph>
         ) : (
           data.history.map((entry) => {
             const status = HISTORY_STATUS[entry.status] ?? {
@@ -287,27 +267,24 @@ const HistoryCard = ({ data }: { data: StoreBilling }) => {
               tone: undefined,
             };
             return (
-              <InlineStack
+              <div
                 key={entry.id}
-                align="space-between"
-                blockAlign="center"
+                className="flex flex-wrap items-center justify-between gap-x-2"
               >
-                <InlineStack gap="200" blockAlign="center">
-                  <Text as="span" fontWeight="semibold">
-                    {entry.name}
-                  </Text>
-                  <Badge tone={status.tone}>{status.label}</Badge>
-                  {entry.test && <Badge tone="warning">Test</Badge>}
-                </InlineStack>
-                <Text as="span" tone="subdued">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SText fontWeight="semibold">{entry.name}</SText>
+                  <SBadge tone={status.tone}>{status.label}</SBadge>
+                  {entry.test && <SBadge tone="warning">Test</SBadge>}
+                </div>
+                <SText color="subdued">
                   Started {formatDate(entry.createdAt)}
-                </Text>
-              </InlineStack>
+                </SText>
+              </div>
             );
           })
         )}
-      </BlockStack>
-    </Card>
+      </SStack>
+    </SSection>
   );
 };
 
@@ -316,17 +293,17 @@ const TechnicalDetails = ({ data }: { data: StoreBilling }) => {
   // When Shopify didn't answer, the error text is the only thing a developer will ask for.
   const [open, setOpen] = useState(data.verdict === "SHOPIFY_UNREACHABLE");
   return (
-    <Card>
-      <BlockStack gap="300">
-        <Button
-          variant="plain"
-          disclosure={open ? "up" : "down"}
+    <SSection>
+      <div>
+        <SButton
+          variant="tertiary"
+          icon={open ? "chevron-up" : "chevron-down"}
           onClick={() => setOpen((o) => !o)}
         >
           Technical details (for developers)
-        </Button>
+        </SButton>
         <Collapsible id="billing-technical-details" open={open}>
-          <BlockStack gap="200">
+          <div className="flex flex-col gap-2 pt-3">
             <Row label="Verdict">{data.verdict}</Row>
             <Row label="Pricing group">{data.pricingGroup}</Row>
             <Row label="App status">{data.store.appStatus}</Row>
@@ -349,22 +326,20 @@ const TechnicalDetails = ({ data }: { data: StoreBilling }) => {
             <Row label="Checked at">
               {new Date(data.checkedAt).toLocaleString()}
             </Row>
-          </BlockStack>
+          </div>
         </Collapsible>
-      </BlockStack>
-    </Card>
+      </div>
+    </SSection>
   );
 };
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <InlineStack gap="400" wrap={false} blockAlign="start">
-    <Box minWidth="140px">
-      <Text as="span" tone="subdued">
-        {label}
-      </Text>
-    </Box>
+  <div className="flex items-start gap-4 font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text">
+    <div className="w-[140px] shrink-0">
+      <SText color="subdued">{label}</SText>
+    </div>
     <div className="break-words min-w-0">{children}</div>
-  </InlineStack>
+  </div>
 );
 
 export default AppSubscription;

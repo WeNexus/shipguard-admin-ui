@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { IPackagePackageProtection } from "../type";
 import SwitchWithLoading from "../../../components/common/switch-with-loading";
-import { Button, Collapsible, TextField } from "@shopify/polaris";
+import { Collapsible, SButton, SText, TextField } from "../../../components/ui";
 import { apiFetch } from "../../../lib/api-client";
 
 const HideProduct = ({
@@ -50,12 +50,9 @@ const HideProduct = ({
 
   return (
     <>
-      <div className="flex justify-between my-3">
-        <span
-          className="text-lg cursor-pointer"
-          onClick={() => setOpen((p) => !p)}
-        >
-          Hide Product From Store{" "}
+      <div className="flex items-center justify-between gap-2 my-3">
+        <span className="cursor-pointer" onClick={() => setOpen((p) => !p)}>
+          <SText>Hide Product From Store</SText>
         </span>
         {packageProtection && (
           <SwitchWithLoading
@@ -79,20 +76,18 @@ const HideProduct = ({
             helpText={`Enter the CSS class to hide the shipping protection product on your store (e.g., .grid-item).`}
             autoComplete="off"
             maxLength={70}
-            showCharacterCount
             value={hideSelector}
-            onChange={(value) => setHideSelector(value)}
+            onValueChange={(value) => setHideSelector(value)}
           />
-          <div className="flex justify-end ">
-            <Button
-              size="slim"
+          <div className="flex justify-end mt-2">
+            <SButton
               variant="primary"
               onClick={() => handleProductHide(false)}
               disabled={!hideSelector}
               loading={loading}
             >
               Save
-            </Button>
+            </SButton>
           </div>
         </Collapsible>
       </div>

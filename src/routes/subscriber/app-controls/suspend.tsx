@@ -1,4 +1,11 @@
-import { Button, Modal, TextContainer, TextField } from "@shopify/polaris";
+import {
+  Modal,
+  SButton,
+  SParagraph,
+  SStack,
+  SText,
+  TextField,
+} from "../../../components/ui";
 import SwitchWithLoading from "../../../components/common/switch-with-loading";
 import { useEffect, useState } from "react";
 import { DEFAULT_SUSPEND_REASON } from "../../../config";
@@ -148,8 +155,8 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
 
   return (
     <div className="flex flex-col my-3">
-      <div className="flex justify-between items-center">
-        <span className="text-lg">Suspend</span>
+      <div className="flex justify-between items-center gap-2">
+        <SText>Suspend</SText>
         {store && (
           <SwitchWithLoading
             switchOn={isBlocked}
@@ -160,56 +167,19 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
       </div>
 
       {actionError && (
-        <div className="mt-1 text-sm text-red-600">{actionError}</div>
+        <div className="mt-1">
+          <SParagraph tone="critical">{actionError}</SParagraph>
+        </div>
       )}
 
       {isBlocked && suspendReasonDisplay && (
-        <div className="mt-2 flex gap-2">
-          <Button
-            size="slim"
-            onClick={() => setShowSuspendReason(true)}
-            icon={() => (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="16" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-            )}
-          >
+        <div className="mt-2 flex flex-wrap gap-2">
+          <SButton icon="info" onClick={() => setShowSuspendReason(true)}>
             View Suspension Reason
-          </Button>
-          <Button
-            size="slim"
-            onClick={handleOpenEditSuspendReason}
-            icon={() => (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-              </svg>
-            )}
-          >
+          </SButton>
+          <SButton icon="edit" onClick={handleOpenEditSuspendReason}>
             Edit
-          </Button>
+          </SButton>
         </div>
       )}
 
@@ -232,28 +202,28 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
           },
         ]}
       >
-        <Modal.Section>
-          <TextContainer>
-            <p>
-              This will set the app status to <b>BLOCKED</b> for this store and
-              prevent it from using your app.
-            </p>
-            <TextField
-              label="Suspend reason (HTML supported)"
-              placeholder="Enter suspension reason with HTML/CSS"
-              autoComplete="off"
-              value={suspendModalReason}
-              maxLength={250}
-              multiline={3}
-              showCharacterCount
-              onChange={(value) => {
-                setSuspendModalReason(value);
-                if (suspendModalError) setSuspendModalError(null);
-              }}
-              error={suspendModalError || undefined}
-            />
-          </TextContainer>
-        </Modal.Section>
+        <SStack gap="base">
+          <SParagraph>
+            This will set the app status to{" "}
+            <SText type="strong" fontWeight="bold">
+              BLOCKED
+            </SText>{" "}
+            for this store and prevent it from using your app.
+          </SParagraph>
+          <TextField
+            label="Suspend reason (HTML supported)"
+            placeholder="Enter suspension reason with HTML/CSS"
+            autoComplete="off"
+            value={suspendModalReason}
+            maxLength={250}
+            multiline={3}
+            onValueChange={(value) => {
+              setSuspendModalReason(value);
+              if (suspendModalError) setSuspendModalError(null);
+            }}
+            error={suspendModalError || undefined}
+          />
+        </SStack>
       </Modal>
 
       {/* Suspension Reason Display Modal */}
@@ -266,12 +236,10 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
           onAction: () => setShowSuspendReason(false),
         }}
       >
-        <Modal.Section>
-          <div
-            className="text-sm"
-            dangerouslySetInnerHTML={{ __html: suspendReasonDisplay }}
-          />
-        </Modal.Section>
+        <div
+          className="font-pui text-[13px] leading-5 tracking-[-0.13px] text-pui-text"
+          dangerouslySetInnerHTML={{ __html: suspendReasonDisplay }}
+        />
       </Modal>
 
       {/* Edit Suspension Reason Modal */}
@@ -292,28 +260,25 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
           },
         ]}
       >
-        <Modal.Section>
-          <TextContainer>
-            <p>
-              Update the suspension reason for this store. You can use HTML tags
-              for formatting.
-            </p>
-            <TextField
-              label="Suspension reason (HTML supported)"
-              placeholder="Enter the suspension reason with HTML/CSS"
-              autoComplete="off"
-              value={editSuspendReasonText}
-              maxLength={250}
-              multiline={3}
-              showCharacterCount
-              onChange={(value) => {
-                setEditSuspendReasonText(value);
-                if (editSuspendReasonError) setEditSuspendReasonError(null);
-              }}
-              error={editSuspendReasonError || undefined}
-            />
-          </TextContainer>
-        </Modal.Section>
+        <SStack gap="base">
+          <SParagraph>
+            Update the suspension reason for this store. You can use HTML tags
+            for formatting.
+          </SParagraph>
+          <TextField
+            label="Suspension reason (HTML supported)"
+            placeholder="Enter the suspension reason with HTML/CSS"
+            autoComplete="off"
+            value={editSuspendReasonText}
+            maxLength={250}
+            multiline={3}
+            onValueChange={(value) => {
+              setEditSuspendReasonText(value);
+              if (editSuspendReasonError) setEditSuspendReasonError(null);
+            }}
+            error={editSuspendReasonError || undefined}
+          />
+        </SStack>
       </Modal>
     </div>
   );

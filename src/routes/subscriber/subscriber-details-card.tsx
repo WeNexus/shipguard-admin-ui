@@ -1,11 +1,5 @@
-import { useMemo, type ReactNode } from "react";
-import { Icon, Text } from "@shopify/polaris";
-import {
-  BlogIcon,
-  OrderIcon,
-  StatusActiveIcon,
-  XCircleIcon,
-} from "@shopify/polaris-icons";
+import { useMemo } from "react";
+import { SIcon, SText, type IconType } from "../../components/ui";
 import { moneyFormater } from "../../utils/money-format";
 
 const SubscriberDetailsCart = ({
@@ -20,8 +14,7 @@ const SubscriberDetailsCart = ({
   const dashboardCartItems: {
     title: string;
     value: number | string;
-    bg?: string;
-    icon: ReactNode;
+    icon: IconType;
   }[] = useMemo(() => {
     const {
       totalOrder,
@@ -35,92 +28,59 @@ const SubscriberDetailsCart = ({
       {
         title: "Total Orders",
         value: totalOrder ?? 0,
-        bg: "#ffffff",
-        icon: (
-          <div className="bg-blue-400 p-3 rounded text-white">
-            <Icon source={OrderIcon} />
-          </div>
-        ),
-        // icon:<img width='70' src='https://shipguard.nyc3.cdn.digitaloceanspaces.com/ShipGuard%20Widget%20Assets/assets/order-image.png' alt='order-image'/>
+        icon: "order",
       },
       {
         title: "Protected Orders",
         value: protectedOrder,
-        bg: "#e2f6e2",
-        icon: (
-          <div className="bg-green-500 p-3 rounded text-white">
-            <Icon source={StatusActiveIcon} />
-          </div>
-        ),
+        icon: "status-active",
       },
       {
         title: "Unprotected Orders",
         value: unprotectedOrder,
-        bg: "#ffe5f2",
-        icon: (
-          <div className="bg-red-500 p-3 rounded text-white">
-            <Icon source={XCircleIcon} />
-          </div>
-        ),
+        icon: "x-circle",
       },
       {
         title: "Conversion Rate",
         value: `${conversionRate.toFixed(2)}%`,
-        bg: "#ffe2e2",
-        icon: (
-          <div className="bg-gray-500 p-3 rounded text-white">
-            <Icon source={BlogIcon} />
-          </div>
-        ),
+        icon: "blog",
       },
       {
         title: "Secured Revenue",
         value: moneyFormater(securedRevenue, moneyFormat) ?? 0,
-        bg: "#ffd5e6",
-        icon: (
-          <div className="bg-gray-500 p-3 rounded text-white">
-            <Icon source={BlogIcon} />
-          </div>
-        ),
+        icon: "blog",
       },
       {
         title: "Insurance Earning",
         value: moneyFormater(insuranceEarning, moneyFormat) ?? 0,
-        bg: "#ffe2cf",
-        icon: (
-          <div className="bg-green-500 p-3 rounded text-white">
-            <Icon source={BlogIcon} />
-          </div>
-        ),
+        icon: "blog",
       },
     ];
   }, [stats]);
 
   return (
-    //bg-red-300 sm:bg-green-400 md:bg-blue-500 lg:bg-yellow-500 xl:bg-pink-500
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-4 gap-y-4 ">
-      {" "}
+    <div className="grid h-full grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
       {dashboardCartItems.map((e, i) => (
-        <div className="col-span-1 h-full" key={i}>
-          <div
-            className={`flex justify-between items-center gap-2 border rounded-lg  shadow p-4 h-full`}
-            style={{ background: e.bg }}
-          >
-            <div className="flex flex-col sm:items-start items-center justify-between gap-2 h-full w-full">
-              <div className="block sm:hidden ">{e.icon}</div>
-              <Text as="span" fontWeight="medium">
-                {e.title}
-              </Text>
-              <span
-                className={`font-semibold text-2xl sm:text-4xl ${
-                  i === 1 ? "text-green-600" : "text-gray-700"
-                }`}
-              >
-                {e.value}
-              </span>
-            </div>
-            <div className="hidden sm:block">{e.icon}</div>
+        // Not SSection: its host is `display: contents`, so it can't stretch to the row height.
+        <div
+          key={i}
+          className="flex items-start justify-between gap-2 rounded-pui-section bg-pui-surface p-4 shadow-pui-section"
+        >
+          <div className="flex min-w-0 flex-col gap-2">
+            <SText color="subdued" fontWeight="medium">
+              {e.title}
+            </SText>
+            <span
+              className={`font-display text-2xl font-bold break-words ${
+                i === 1 ? "text-pui-success" : "text-brand-ink"
+              }`}
+            >
+              {e.value}
+            </span>
           </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pui-control bg-pui-surface-subdued">
+            <SIcon type={e.icon} />
+          </span>
         </div>
       ))}
     </div>

@@ -132,11 +132,11 @@ export const HISTORY_STATUS: Record<
   string,
   {
     label: string;
-    tone: "success" | "attention" | "warning" | "critical" | undefined;
+    tone: "success" | "caution" | "warning" | "critical" | undefined;
   }
 > = {
   ACTIVE: { label: "Active", tone: "success" },
-  PENDING: { label: "Waiting for approval", tone: "attention" },
+  PENDING: { label: "Waiting for approval", tone: "caution" },
   FROZEN: { label: "On hold — bill unpaid", tone: "warning" },
   DECLINED: { label: "Declined by merchant", tone: "critical" },
   EXPIRED: { label: "Never approved", tone: "critical" },

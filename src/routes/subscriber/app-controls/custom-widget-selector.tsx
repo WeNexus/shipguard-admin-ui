@@ -1,4 +1,11 @@
-import { Button, Collapsible, Select, TextField } from "@shopify/polaris";
+import {
+  Collapsible,
+  SButton,
+  SStack,
+  SText,
+  Select,
+  TextField,
+} from "../../../components/ui";
 import SwitchWithLoading from "../../../components/common/switch-with-loading";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../../lib/api-client";
@@ -55,12 +62,9 @@ const CustomWidgetSelector = ({
   }, [packageProtection]);
   return (
     <>
-      <div className="flex justify-between my-3">
-        <span
-          className="text-lg cursor-pointer"
-          onClick={() => setOpen((p) => !p)}
-        >
-          Use custom widget selector
+      <div className="flex items-center justify-between gap-2 my-3">
+        <span className="cursor-pointer" onClick={() => setOpen((p) => !p)}>
+          <SText>Use custom widget selector</SText>
         </span>
         {packageProtection && (
           <SwitchWithLoading
@@ -78,39 +82,39 @@ const CustomWidgetSelector = ({
           transition={{ duration: "500ms", timingFunction: "ease-in-out" }}
           expandOnPrint
         >
-          <TextField
-            label="Widget Placement Selector"
-            placeholder=".cart__ctas"
-            helpText={`Enter the CSS class to place shipping protection widget on your store (e.g., .cart__ctas).`}
-            autoComplete="off"
-            maxLength={70}
-            showCharacterCount
-            value={cssSelector || ""}
-            onChange={(value) => setCssSelector(value)}
-          />
-          <br />
-          <Select
-            label="Widget Position"
-            value={position}
-            onChange={(value) => setPosition(value as "BEFORE" | "AFTER")}
-            options={[
-              { label: "Before element", value: "BEFORE" },
-              { label: "After element", value: "AFTER" },
-            ]}
-          />
-          <br />
+          <SStack gap="base">
+            <TextField
+              label="Widget Placement Selector"
+              placeholder=".cart__ctas"
+              helpText={`Enter the CSS class to place shipping protection widget on your store (e.g., .cart__ctas).`}
+              autoComplete="off"
+              maxLength={70}
+              value={cssSelector || ""}
+              onValueChange={(value) => setCssSelector(value)}
+            />
+            <Select
+              label="Widget Position"
+              value={position}
+              onValueChange={(value) =>
+                setPosition(value as "BEFORE" | "AFTER")
+              }
+              options={[
+                { label: "Before element", value: "BEFORE" },
+                { label: "After element", value: "AFTER" },
+              ]}
+            />
 
-          <div className="flex justify-end ">
-            <Button
-              size="slim"
-              variant="primary"
-              onClick={() => handleCustomWidgetSelector(false)}
-              disabled={!cssSelector || false}
-              loading={loading}
-            >
-              Save
-            </Button>
-          </div>
+            <div className="flex justify-end">
+              <SButton
+                variant="primary"
+                onClick={() => handleCustomWidgetSelector(false)}
+                disabled={!cssSelector || false}
+                loading={loading}
+              >
+                Save
+              </SButton>
+            </div>
+          </SStack>
         </Collapsible>
       </div>
     </>

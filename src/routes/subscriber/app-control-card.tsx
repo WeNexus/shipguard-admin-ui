@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
-import { Button, ButtonGroup } from "@shopify/polaris";
+import {
+  Modal,
+  SButton,
+  SHeading,
+  SParagraph,
+  SPressButton,
+  SStack,
+  SText,
+  TextField,
+} from "../../components/ui";
 import SwitchWithLoading from "../../components/common/switch-with-loading";
 import type { IPackagePackageProtection } from "./type";
 import { apiFetch } from "../../lib/api-client";
 import { uninstallStore } from "../../lib/store-control";
-import { Modal, TextContainer, TextField } from "@shopify/polaris";
 import CustomWidgetSelector from "./app-controls/custom-widget-selector";
 import HideProduct from "./app-controls/hide-product";
 import Suspend from "./app-controls/suspend";
@@ -170,34 +178,32 @@ const AppControlCard = ({
   }, [packageProtection]);
 
   return (
-    <div
-      className=" rounded-lg shadow-sm p-4 h-full"
-      style={{ backgroundColor: "#b6d6ff" }}
-    >
-      <div className={"flex justify-between"}>
-        <span className="text-lg font-bold">App Control</span>
+    // Not SSection: its host is `display: contents`, so it can't stretch to the row height.
+    <div className="h-full rounded-pui-section bg-pui-surface p-4 shadow-pui-section">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SHeading>App Control</SHeading>
 
-        <ButtonGroup variant={"segmented"}>
-          <Button
+        <div className="flex gap-1">
+          <SPressButton
             pressed={selectedTab === "basic"}
             onClick={() => setSelectedTab("basic")}
           >
             Basic
-          </Button>
+          </SPressButton>
 
-          <Button
+          <SPressButton
             pressed={selectedTab === "subscription"}
             onClick={() => setSelectedTab("subscription")}
           >
             Subscription
-          </Button>
-        </ButtonGroup>
+          </SPressButton>
+        </div>
       </div>
 
       {selectedTab === "basic" && (
         <>
-          <div className="flex justify-between mt-2">
-            <span className="text-lg">Cart Widget Enable</span>
+          <div className="flex items-center justify-between gap-2 my-3">
+            <SText>Cart Widget Enable</SText>
             {packageProtection && (
               <SwitchWithLoading
                 switchOn={packageProtection?.enabled}
@@ -207,8 +213,8 @@ const AppControlCard = ({
             )}
           </div>
 
-          <div className="flex justify-between my-3">
-            <span className="text-lg">Cart Auto Protection</span>
+          <div className="flex items-center justify-between gap-2 my-3">
+            <SText>Cart Auto Protection</SText>
             {packageProtection && (
               <SwitchWithLoading
                 switchOn={!!packageProtection?.cartWidgetPreselected}
@@ -218,8 +224,8 @@ const AppControlCard = ({
             )}
           </div>
 
-          <div className="flex justify-between mt-2">
-            <span className="text-lg">Checkout Widget Enable</span>
+          <div className="flex items-center justify-between gap-2 my-3">
+            <SText>Checkout Widget Enable</SText>
             {packageProtection && (
               <SwitchWithLoading
                 switchOn={packageProtection?.checkoutEnable}
@@ -229,8 +235,8 @@ const AppControlCard = ({
             )}
           </div>
 
-          <div className="flex justify-between my-3">
-            <span className="text-lg">Checkout Auto Protection</span>
+          <div className="flex items-center justify-between gap-2 my-3">
+            <SText>Checkout Auto Protection</SText>
             {packageProtection && (
               <SwitchWithLoading
                 switchOn={!!packageProtection?.checkoutWidgetPreselected}
@@ -240,8 +246,8 @@ const AppControlCard = ({
             )}
           </div>
 
-          <div className="flex justify-between my-3">
-            <span className="text-lg">Store Front Log</span>
+          <div className="flex items-center justify-between gap-2 my-3">
+            <SText>Store Front Log</SText>
             {packageProtection && (
               <SwitchWithLoading
                 switchOn={packageProtection?.storeFrontLog}
@@ -265,9 +271,8 @@ const AppControlCard = ({
 
           {/* Uninstall */}
           <div className="flex justify-between my-1 items-center">
-            <span className="text-lg">Uninstall</span>
-            <Button
-              size="slim"
+            <SText>Uninstall</SText>
+            <SButton
               variant="primary"
               tone="critical"
               onClick={() => {
@@ -283,7 +288,7 @@ const AppControlCard = ({
                 : uninstallPending
                   ? "Uninstalling…"
                   : "Uninstall app"}
-            </Button>
+            </SButton>
           </div>
 
           <Modal
@@ -304,25 +309,26 @@ const AppControlCard = ({
               },
             ]}
           >
-            <Modal.Section>
-              <TextContainer>
-                <p>
-                  This uninstalls the app from <b>{store?.domain}</b> on
-                  Shopify. It cannot be undone from here — the merchant would
-                  have to reinstall.
-                </p>
-                <TextField
-                  label={`Type "${store?.domain}" to confirm`}
-                  autoComplete="off"
-                  value={confirmDomainInput}
-                  onChange={(value) => {
-                    setConfirmDomainInput(value);
-                    if (uninstallError) setUninstallError(null);
-                  }}
-                  error={uninstallError || undefined}
-                />
-              </TextContainer>
-            </Modal.Section>
+            <SStack gap="base">
+              <SParagraph>
+                This uninstalls the app from{" "}
+                <SText type="strong" fontWeight="bold">
+                  {store?.domain}
+                </SText>{" "}
+                on Shopify. It cannot be undone from here — the merchant would
+                have to reinstall.
+              </SParagraph>
+              <TextField
+                label={`Type "${store?.domain}" to confirm`}
+                autoComplete="off"
+                value={confirmDomainInput}
+                onValueChange={(value) => {
+                  setConfirmDomainInput(value);
+                  if (uninstallError) setUninstallError(null);
+                }}
+                error={uninstallError || undefined}
+              />
+            </SStack>
           </Modal>
         </>
       )}
