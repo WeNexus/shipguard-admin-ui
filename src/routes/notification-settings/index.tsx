@@ -31,7 +31,7 @@ export default function NotificationSettings() {
     <Page
       title="Notification settings"
       subtitle="Check whether merchants' emails are being sent"
-      back={{ label: "Dashboard", href: "#/" }}
+      back={{ label: "Dashboard", href: "/" }}
     >
       <SStack gap="small">
         {ACTIONS.map((action) => (

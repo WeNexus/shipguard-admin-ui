@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
 // Not "../ui": that index exports Page, which imports this file.
 import { SIcon } from "../ui/primitives";
 import type { TopBarSlots } from "./type";
 
 export interface BackLink {
   label: string;
-  /** An in-app hash link (`#/orders`). */
+  /** An in-app path (`/orders`). */
   href: string;
   /** Replaces the navigation when going back needs code (keeping list filters). */
   onClick?: () => void;
@@ -27,8 +27,8 @@ export function TopBarHeading({
     <div className="flex min-w-0 items-center gap-2">
       {back && (
         <>
-          <a
-            href={back.href}
+          <Link
+            to={back.href}
             onClick={
               back.onClick
                 ? (event) => {
@@ -42,7 +42,7 @@ export function TopBarHeading({
           >
             <SIcon type="arrow-left" />
             <span className="hidden sm:inline">{back.label}</span>
-          </a>
+          </Link>
           <span
             className="hidden text-pui-text-disabled sm:inline"
             aria-hidden="true"

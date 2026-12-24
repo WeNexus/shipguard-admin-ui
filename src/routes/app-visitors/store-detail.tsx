@@ -75,14 +75,14 @@ export default function StoreDetailPage() {
   const store = response?.data;
   const displayName = store?.name || domain;
   const lastSeenAt = store?.people[0]?.lastSeenAt;
-  const storePageHref = `#/subscribers/${encodeURIComponent(domain)}`;
+  const storePageHref = `/subscribers/${encodeURIComponent(domain)}`;
 
   return (
     <Page
       fullWidth
       title={displayName}
       badge={store && <StatusBadge status={store.appStatus} />}
-      back={{ label: "Back", href: "#/app-visitors", onClick: back }}
+      back={{ label: "Back", href: "/app-visitors", onClick: back }}
       actions={
         <div className="flex items-center gap-2 sm:gap-3">
           {store && (

@@ -83,7 +83,7 @@ export default function SenderStatsPage() {
           ? `All ${stats.totalStores} installed stores`
           : "All installed stores"
       }
-      back={{ label: "Notification settings", href: "#/notification-settings" }}
+      back={{ label: "Notification settings", href: "/notification-settings" }}
     >
       {error && <SBanner tone="critical">{error}</SBanner>}
 

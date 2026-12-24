@@ -92,7 +92,7 @@ export default function ProblemStores() {
       fullWidth
       title="Stores with email problems"
       subtitle="Every installed store, checked from its saved settings"
-      back={{ label: "Notification settings", href: "#/notification-settings" }}
+      back={{ label: "Notification settings", href: "/notification-settings" }}
     >
       {error && <SBanner tone="critical">{error}</SBanner>}
 

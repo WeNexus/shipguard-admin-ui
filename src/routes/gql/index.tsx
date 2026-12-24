@@ -72,7 +72,7 @@ export default function Gql() {
       fullWidth
       title="GraphQL"
       badge={<SBadge tone="warning">Only for dev</SBadge>}
-      back={{ label: "Dashboard", href: "#/" }}
+      back={{ label: "Dashboard", href: "/" }}
     >
       {loadError && <SBanner tone="critical">{loadError}</SBanner>}
 

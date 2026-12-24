@@ -55,7 +55,7 @@ export default function PersonDetailPage() {
       }
       back={{
         label: "Back",
-        href: "#/app-visitors?tab=visitors",
+        href: "/app-visitors?tab=visitors",
         onClick: back,
       }}
     >

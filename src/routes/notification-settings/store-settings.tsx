@@ -218,7 +218,7 @@ export default function StoreSenderSettings() {
     <Page
       title="Check one store"
       subtitle="Are this store's emails working, and what should the merchant do?"
-      back={{ label: "Notification settings", href: "#/notification-settings" }}
+      back={{ label: "Notification settings", href: "/notification-settings" }}
     >
       <StoreSelect
         stores={stores}

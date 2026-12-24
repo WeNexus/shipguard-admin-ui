@@ -91,20 +91,19 @@ function buildQuery(query?: Record<string, QueryValue>): string {
 /**
  * Redirect to login after an auth failure.
  *
- * Uses a hash-only assignment so it works with `createHashRouter` and preserves the GitHub Pages
- * base path (`/shipguard-admin-ui/`) — replacing `location.href` with an absolute path would break
- * one or the other. Guarded so a burst of parallel 401s can't fight over the location.
+ * A full page load, not `router.navigate`: the router imports every page and the pages import this
+ * file. Guarded so a burst of parallel 401s can't fight over the location.
  */
 let redirecting = false;
 function redirectToLogin(): void {
   if (redirecting) {
     return;
   }
-  if (window.location.hash.startsWith("#/login")) {
+  if (window.location.pathname.startsWith("/login")) {
     return; // already there — never loop
   }
   redirecting = true;
-  window.location.hash = "#/login";
+  window.location.assign("/login");
 }
 
 export async function apiFetch<T = ApiJson>(

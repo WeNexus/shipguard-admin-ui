@@ -1,4 +1,4 @@
-import { createHashRouter } from "react-router";
+import { createBrowserRouter } from "react-router";
 import Layout from "./components/layout";
 import Login from "./auth/login";
 import Dashboard from "./routes/dashboard";
@@ -24,7 +24,13 @@ import AppVisitorStore from "./routes/app-visitors/store-detail";
 import ShopValidator from "./routes/shop-validator";
 import ShopValidatorDetail from "./routes/shop-validator/detail";
 
-export const router = createHashRouter([
+// Links saved before the hash router was dropped (`/#/orders?page=2`) must still open their page.
+// Runs before the router is created, because that is when it reads the URL.
+if (/^#\/(?!\/)/.test(window.location.hash)) {
+  window.history.replaceState(null, "", window.location.hash.slice(1));
+}
+
+export const router = createBrowserRouter([
   { path: "login", element: <Login /> },
   {
     // Authenticated shell (sidebar + topbar); children render into its <Outlet />.

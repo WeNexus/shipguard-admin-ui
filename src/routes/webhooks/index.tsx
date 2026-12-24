@@ -172,7 +172,7 @@ export default function Webhooks() {
       fullWidth
       title="Webhooks"
       subtitle="Delete a store's webhook subscriptions and register them again"
-      back={{ label: "Dashboard", href: "#/" }}
+      back={{ label: "Dashboard", href: "/" }}
     >
       {loadError && <SBanner tone="critical">{loadError}</SBanner>}
 

@@ -290,7 +290,7 @@ export default function AppVisitors() {
       fullWidth
       title="App visitors"
       subtitle="See who opened ShipGuard and what they did."
-      back={{ label: "Dashboard", href: "#/" }}
+      back={{ label: "Dashboard", href: "/" }}
     >
       {error && (
         <SBanner

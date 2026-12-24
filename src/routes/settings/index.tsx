@@ -77,7 +77,7 @@ const Settings = () => {
       <Page
         title="App subscription settings"
         subtitle="Applies to every store"
-        back={{ label: "Dashboard", href: "#/" }}
+        back={{ label: "Dashboard", href: "/" }}
       >
         <SSection heading="Global Settings">
           {loading ? (

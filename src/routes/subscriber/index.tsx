@@ -69,9 +69,7 @@ const Subscriber = () => {
       // that returns no rows — used to show the generic fallback even though the response
       // carries the real name.
       title={store?.name ?? "Subscriber Details"}
-      // A hash link, not a full page load: a reload throws away the token-bearing SPA state
-      // and re-runs bootstrap for no reason. Keeps the hash router + GitHub Pages base path.
-      back={{ label: "Subscribers", href: "#/subscribers" }}
+      back={{ label: "Subscribers", href: "/subscribers" }}
       fullWidth
       actions={
         <SubscriberTabSelect

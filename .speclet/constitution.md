@@ -16,14 +16,14 @@
 - All API base URLs come from `src/config/index.ts` — do not hardcode `BASE_URL` elsewhere.
 - Controls use Polaris web components 2.0 through `src/components/ui`; never add `@shopify/polaris` (React) back. Layout/spacing uses Tailwind utility classes.
 - Search/filter lists debounce input through `useDebounce`, reset to page 1 on filter/search change.
-- Routing is a single hash router in `src/routes.tsx`; protected pages are wrapped in `<Layout>` which enforces auth.
+- Routing is a single browser router in `src/router.tsx`; protected pages are wrapped in `<Layout>` which enforces auth.
 
 ## Testing Requirements
 - No automated tests currently exist. New features are not required to add tests, but must be manually verifiable via `pnpm dev`.
 - If tests are introduced, colocate them with the feature folder they cover.
 
 ## What To Avoid
-- Do not switch away from the hash router or break the `/shipguard-admin-ui/` GitHub Pages base path.
+- Do not write `#/` links; the app uses real paths (`/orders`). The host must serve `index.html` for unknown paths (DigitalOcean already does).
 - Do not hardcode API hosts or CDN URLs in components — route them through `config`.
 - Do not introduce a competing state-management or data-fetching library without a deliberate decision.
 - Do not add new `any`/`@ts-ignore` where a real type is feasible.
