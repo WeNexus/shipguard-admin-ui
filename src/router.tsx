@@ -3,6 +3,7 @@ import Layout from "./components/layout";
 import Login from "./auth/login";
 import Dashboard from "./routes/dashboard";
 import Orders from "./routes/orders";
+import AllOrders from "./routes/all-orders";
 import OrderTracking from "./routes/order-tracking";
 import Subscribers from "./routes/subscribers";
 import Subscriber from "./routes/subscriber";
@@ -29,6 +30,7 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Dashboard /> },
       { path: "orders", element: <Orders /> },
+      { path: "all-orders", element: <AllOrders /> },
       { path: "order-tracking", element: <OrderTracking /> },
       { path: "subscribers", element: <Subscribers /> },
       // The param is the store DOMAIN (list rows link with `to={store.domain}`), named honestly.

@@ -26,6 +26,7 @@ const Layout = () => {
       { name: "Dashboard", url: "/", icon: HomeIcon },
       { name: "Subscribers", url: "/subscribers", icon: PackageIcon },
       { name: "Orders", url: "/orders", icon: OrderIcon },
+      { name: "All Orders", url: "/all-orders", icon: OrderIcon },
       {
         name: "Order Tracking (beta)",
         url: "/order-tracking",
