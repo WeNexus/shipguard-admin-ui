@@ -1,22 +1,16 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useLocation, useParams } from "react-router";
 import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
-  Card,
-  DescriptionList,
-  InlineGrid,
-  InlineStack,
   Page,
-  SkeletonBodyText,
-  Text,
-} from "@shopify/polaris";
-import { ArrowLeftIcon } from "@shopify/polaris-icons";
-import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
-import TopBarContent, {
-  TopBarTitle,
-} from "../../components/layout/topbar-content";
+  SBadge,
+  SBanner,
+  SButton,
+  SHeading,
+  SParagraph,
+  SSection,
+  SText,
+  SkeletonText,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import {
   errorText,
@@ -40,8 +34,18 @@ export default function ShopValidatorDetail() {
   return <Detail key={storeId} storeId={storeId} />;
 }
 
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[10rem_minmax(0,1fr)] gap-3 py-1.5">
+      <dt>
+        <SText color="subdued">{term}</SText>
+      </dt>
+      <dd className="[overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
 function Detail({ storeId }: { storeId: string }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const listSearch =
     (location.state as { listSearch?: string } | null)?.listSearch ?? "";
@@ -120,239 +124,194 @@ function Detail({ storeId }: { storeId: string }) {
   const info = shop?.sessionInfo;
 
   return (
-    <>
-      <TopBarContent
-        heading={
-          <InlineStack gap="200" blockAlign="center" wrap={false}>
-            <Button
-              icon={ArrowLeftIcon}
-              variant="tertiary"
-              accessibilityLabel="Back to the store list"
-              onClick={() => navigate(`/shop-validator${listSearch}`)}
-            />
-            <TopBarTitle>{shop?.name ?? shop?.domain ?? "Store"}</TopBarTitle>
-          </InlineStack>
-        }
-      />
-      <Page>
-        <BlockStack gap="400">
-          {loadError && <Banner tone="critical">{loadError}</Banner>}
-          {warnings && (
-            <Banner
-              tone={warnings.length ? "warning" : "success"}
-              title={
-                warnings.length
-                  ? "Status saved, but some cleanup failed"
-                  : "Status saved"
-              }
-              onDismiss={() => setWarnings(null)}
-            >
-              {warnings.length > 0 &&
-                warnings.map((warning) => <p key={warning}>{warning}</p>)}
-            </Banner>
+    <Page
+      title={shop?.name ?? shop?.domain ?? "Store"}
+      back={{
+        label: "Shop validator",
+        href: `/shop-validator${listSearch}`,
+      }}
+    >
+      {loadError && <SBanner tone="critical">{loadError}</SBanner>}
+      {warnings && (
+        <SBanner
+          tone={warnings.length ? "warning" : "success"}
+          heading={
+            warnings.length
+              ? "Status saved, but some cleanup failed"
+              : "Status saved"
+          }
+          dismissible
+          onDismiss={() => setWarnings(null)}
+        >
+          {warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </SBanner>
+      )}
+
+      {!shop && !loadError && (
+        <SSection>
+          <SkeletonText lines={8} />
+        </SSection>
+      )}
+
+      {shop && (
+        <>
+          {shop.suspicious && (
+            <SBanner tone="warning" heading="This status may be wrong">
+              The DB says {STATUS[shop.appStatus].label.toLowerCase()}, but the
+              store has no working session. Ask Shopify below to be sure.
+            </SBanner>
           )}
 
-          {!shop && !loadError && (
-            <Card>
-              <SkeletonBodyText lines={8} />
-            </Card>
-          )}
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            <SSection>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <SHeading>Store</SHeading>
+                  <SButton onClick={() => setEditing(true)}>
+                    Change status
+                  </SButton>
+                </div>
+                <dl className="divide-y divide-pui-border-subdued">
+                  <Fact term="DB status">
+                    <SBadge tone={STATUS[shop.appStatus].tone}>
+                      {STATUS[shop.appStatus].label}
+                    </SBadge>
+                  </Fact>
+                  <Fact term="Domain">{shop.domain}</Fact>
+                  <Fact term="Shopify store ID">{shop.shopifyStoreId}</Fact>
+                  <Fact term="Email">{shop.email ?? "—"}</Fact>
+                  <Fact term="Country">{shop.country ?? "—"}</Fact>
+                  <Fact term="Shopify plan">
+                    {`${shop.plan ?? "—"}${shop.development ? " (development store)" : ""}`}
+                  </Fact>
+                  <Fact term="Installed">
+                    {formatDateTime(shop.installedAt)}
+                  </Fact>
+                  <Fact term="Uninstalled">
+                    {formatDateTime(shop.uninstalledAt)}
+                  </Fact>
+                  <Fact term="Last updated">
+                    {formatDateTime(shop.updatedAt)}
+                  </Fact>
+                  {shop.suspendReason && (
+                    <Fact term="Suspension reason">{shop.suspendReason}</Fact>
+                  )}
+                </dl>
+              </div>
+            </SSection>
 
-          {shop && (
-            <>
-              {shop.suspicious && (
-                <Banner tone="warning" title="This status may be wrong">
-                  The DB says {STATUS[shop.appStatus].label.toLowerCase()}, but
-                  the store has no working session. Ask Shopify below to be
-                  sure.
-                </Banner>
+            <SSection>
+              <div className="flex flex-col gap-2">
+                <div className="flex min-h-7 items-center">
+                  <SHeading>Stored session</SHeading>
+                </div>
+                <dl className="divide-y divide-pui-border-subdued">
+                  <Fact term="Session">
+                    <SBadge tone={SESSION[shop.session].tone}>
+                      {SESSION[shop.session].label}
+                    </SBadge>
+                  </Fact>
+                  {info && (
+                    <>
+                      <Fact term="Access token expires">
+                        {info.accessTokenExpiresAt
+                          ? formatDateTime(info.accessTokenExpiresAt)
+                          : "Never (old token type)"}
+                      </Fact>
+                      <Fact term="Refresh token expires">
+                        {info.hasRefreshToken
+                          ? formatDateTime(info.refreshTokenExpiresAt)
+                          : "No refresh token"}
+                      </Fact>
+                      <Fact term="Scopes">
+                        {info.scope?.split(",").join(", ") || "—"}
+                      </Fact>
+                    </>
+                  )}
+                </dl>
+                {info?.hasRefreshToken && (
+                  <SParagraph color="subdued">
+                    An expired access token is normal: it is renewed on the next
+                    use.
+                  </SParagraph>
+                )}
+              </div>
+            </SSection>
+          </div>
+
+          <SSection>
+            <div className="flex flex-col gap-4">
+              <SHeading>Live checks</SHeading>
+              <div className="flex flex-wrap gap-2">
+                <SButton
+                  onClick={() => void checkSession()}
+                  loading={busy === "session"}
+                  disabled={busy !== null}
+                >
+                  Validate session
+                </SButton>
+                <SButton
+                  onClick={() => void checkInstallation()}
+                  loading={busy === "installation"}
+                  disabled={busy !== null}
+                >
+                  Check install with Partner API
+                </SButton>
+              </div>
+              {checkError && <SBanner tone="critical">{checkError}</SBanner>}
+              {session && (
+                <SBanner
+                  tone={SESSION_RESULT[session.result].tone}
+                  heading={`Session: ${SESSION_RESULT[session.result].title}`}
+                >
+                  {session.detail && <p>{session.detail}</p>}
+                  <p>Checked {formatDateTime(session.checkedAt)}</p>
+                </SBanner>
               )}
-
-              <InlineGrid columns={{ xs: 1, md: 2 }} gap="400">
-                <Card>
-                  <BlockStack gap="200">
-                    <InlineStack align="space-between" blockAlign="center">
-                      <Text as="h2" variant="headingMd">
-                        Store
-                      </Text>
-                      <Button onClick={() => setEditing(true)}>
+              {installation && (
+                <SBanner
+                  tone={INSTALL_RESULT[installation.result].tone}
+                  heading={`Partner API: ${INSTALL_RESULT[installation.result].title}`}
+                >
+                  {installation.occurredAt && (
+                    <p>Since {formatDateTime(installation.occurredAt)}</p>
+                  )}
+                  {installation.detail && <p>{installation.detail}</p>}
+                  <p>Checked {formatDateTime(installation.checkedAt)}</p>
+                  {installation.result === "UNINSTALLED" &&
+                    shop.appStatus !== "UNINSTALLED" && (
+                      <SButton
+                        slot="secondary-actions"
+                        onClick={() => setEditing(true)}
+                      >
                         Change status
-                      </Button>
-                    </InlineStack>
-                    <DescriptionList
-                      gap="tight"
-                      items={[
-                        {
-                          term: "DB status",
-                          description: (
-                            <Badge tone={STATUS[shop.appStatus].tone}>
-                              {STATUS[shop.appStatus].label}
-                            </Badge>
-                          ),
-                        },
-                        { term: "Domain", description: shop.domain },
-                        {
-                          term: "Shopify store ID",
-                          description: shop.shopifyStoreId,
-                        },
-                        { term: "Email", description: shop.email ?? "—" },
-                        { term: "Country", description: shop.country ?? "—" },
-                        {
-                          term: "Shopify plan",
-                          description: `${shop.plan ?? "—"}${shop.development ? " (development store)" : ""}`,
-                        },
-                        {
-                          term: "Installed",
-                          description: formatDateTime(shop.installedAt),
-                        },
-                        {
-                          term: "Uninstalled",
-                          description: formatDateTime(shop.uninstalledAt),
-                        },
-                        {
-                          term: "Last updated",
-                          description: formatDateTime(shop.updatedAt),
-                        },
-                        ...(shop.suspendReason
-                          ? [
-                              {
-                                term: "Suspension reason",
-                                description: shop.suspendReason,
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                  </BlockStack>
-                </Card>
-
-                <Card>
-                  <BlockStack gap="200">
-                    <Text as="h2" variant="headingMd">
-                      Stored session
-                    </Text>
-                    <DescriptionList
-                      gap="tight"
-                      items={[
-                        {
-                          term: "Session",
-                          description: (
-                            <Badge tone={SESSION[shop.session].tone}>
-                              {SESSION[shop.session].label}
-                            </Badge>
-                          ),
-                        },
-                        ...(info
-                          ? [
-                              {
-                                term: "Access token expires",
-                                description: info.accessTokenExpiresAt
-                                  ? formatDateTime(info.accessTokenExpiresAt)
-                                  : "Never (old token type)",
-                              },
-                              {
-                                term: "Refresh token expires",
-                                description: info.hasRefreshToken
-                                  ? formatDateTime(info.refreshTokenExpiresAt)
-                                  : "No refresh token",
-                              },
-                              {
-                                term: "Scopes",
-                                description: (
-                                  <span className="break-words">
-                                    {info.scope?.split(",").join(", ") || "—"}
-                                  </span>
-                                ),
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                    {info?.hasRefreshToken && (
-                      <Text as="p" tone="subdued" variant="bodySm">
-                        An expired access token is normal: it is renewed on the
-                        next use.
-                      </Text>
+                      </SButton>
                     )}
-                  </BlockStack>
-                </Card>
-              </InlineGrid>
-
-              <Card>
-                <BlockStack gap="400">
-                  <Text as="h2" variant="headingMd">
-                    Live checks
-                  </Text>
-                  <InlineStack gap="200">
-                    <Button
-                      onClick={() => void checkSession()}
-                      loading={busy === "session"}
-                      disabled={busy !== null}
-                    >
-                      Validate session
-                    </Button>
-                    <Button
-                      onClick={() => void checkInstallation()}
-                      loading={busy === "installation"}
-                      disabled={busy !== null}
-                    >
-                      Check install with Partner API
-                    </Button>
-                  </InlineStack>
-                  {checkError && <Banner tone="critical">{checkError}</Banner>}
-                  {session && (
-                    <Banner
-                      tone={SESSION_RESULT[session.result].tone}
-                      title={`Session: ${SESSION_RESULT[session.result].title}`}
-                    >
-                      {session.detail && <p>{session.detail}</p>}
-                      <p>Checked {formatDateTime(session.checkedAt)}</p>
-                    </Banner>
-                  )}
-                  {installation && (
-                    <Banner
-                      tone={INSTALL_RESULT[installation.result].tone}
-                      title={`Partner API: ${INSTALL_RESULT[installation.result].title}`}
-                      action={
-                        installation.result === "UNINSTALLED" &&
-                        shop.appStatus !== "UNINSTALLED"
-                          ? {
-                              content: "Change status",
-                              onAction: () => setEditing(true),
-                            }
-                          : undefined
-                      }
-                    >
-                      {installation.occurredAt && (
-                        <p>Since {formatDateTime(installation.occurredAt)}</p>
-                      )}
-                      {installation.detail && <p>{installation.detail}</p>}
-                      <p>Checked {formatDateTime(installation.checkedAt)}</p>
-                    </Banner>
-                  )}
-                  {installation?.payload && (
-                    <PartnerPayload payload={installation.payload} />
-                  )}
-                </BlockStack>
-              </Card>
-
-              {editing && (
-                <StatusModal
-                  shop={shop}
-                  installation={installation}
-                  onClose={() => setEditing(false)}
-                  onSaved={(result) => {
-                    setShop(result.store);
-                    setWarnings(result.warnings);
-                    setSession(null); // the session it described may be gone now
-                    setEditing(false);
-                  }}
-                />
+                </SBanner>
               )}
-            </>
+              {installation?.payload && (
+                <PartnerPayload payload={installation.payload} />
+              )}
+            </div>
+          </SSection>
+
+          {editing && (
+            <StatusModal
+              shop={shop}
+              installation={installation}
+              onClose={() => setEditing(false)}
+              onSaved={(result) => {
+                setShop(result.store);
+                setWarnings(result.warnings);
+                setSession(null); // the session it described may be gone now
+                setEditing(false);
+              }}
+            />
           )}
-        </BlockStack>
-      </Page>
-    </>
+        </>
+      )}
+    </Page>
   );
 }

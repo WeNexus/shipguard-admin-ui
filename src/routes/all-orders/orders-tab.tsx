@@ -1,19 +1,22 @@
+import { useEffect, useRef, useState } from "react";
 import {
-  Badge,
-  Banner,
-  Button,
-  Card,
   DatePicker,
-  EmptySearchResult,
-  Icon,
-  IndexTable,
-  InlineStack,
-  Popover,
-  Text,
+  SBadge,
+  SBanner,
+  SButton,
+  SHeading,
+  SLink,
+  SPopover,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
   TextField,
-} from "@shopify/polaris";
-import { CalendarIcon, SearchIcon } from "@shopify/polaris-icons";
-import { useEffect, useState } from "react";
+  type PolarisElement,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import type { UpdateParams } from "./index";
 import {
@@ -32,10 +35,11 @@ import {
   toDay,
   words,
 } from "./labels";
-import { CopyButton, TableFooter } from "./parts";
+import { CopyButton, NoRows, TableFooter } from "./parts";
 import type { OrderPage, StatusCounts } from "./type";
 
 const PAGE_SIZE = 25;
+const DATE_POPOVER = "all-orders-dates";
 
 export interface TabProps {
   params: URLSearchParams;
@@ -140,186 +144,155 @@ export default function OrdersTab({ params, update }: TabProps) {
   return (
     <>
       {error && (
-        <Banner tone="critical" title="Couldn’t load the orders">
+        <SBanner tone="critical" heading="Couldn’t load the orders">
           <p>{error}</p>
-        </Banner>
+        </SBanner>
       )}
       {countsFailed && !error && (
-        <Banner tone="warning">
-          <p>
-            Counting these orders took too long or failed. The numbers on the
-            tabs are missing.
-          </p>
-        </Banner>
+        <SBanner tone="warning">
+          Counting these orders took too long or failed. The numbers on the tabs
+          are missing.
+        </SBanner>
       )}
       {list?.tooManyStores && (
-        <Banner tone="warning">
-          <p>
-            Too many stores match this search, so store names were not searched.
-            Type more of the name.
-          </p>
-        </Banner>
+        <SBanner tone="warning">
+          Too many stores match this search, so store names were not searched.
+          Type more of the name.
+        </SBanner>
       )}
-      <div className="ao-table-card">
-        <Card padding="0">
-          <div className="ao-filter">
-            <div className="ao-filter__tabs" role="group" aria-label="Payment">
-              {[...tabs].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={status === code}
-                  className={`ao-filter__tab ${status === code ? "ao-filter__tab--active" : ""}`}
-                  onClick={() => update({ status: code || null })}
-                >
-                  {code ? words(code) : "All"}
-                  {counts && (
-                    <Count
-                      value={code ? (counts.byStatus[code] ?? 0) : counts.total}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="ao-filter__right">
-              <DateFilter
-                from={from}
-                to={to}
-                onChange={(range) => update(range)}
+      <div className="ao-card ao-table-card">
+        <div className="ao-filter">
+          <div className="ao-filter__tabs" role="group" aria-label="Payment">
+            {[...tabs].map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={status === code}
+                className={`ao-filter__tab ${status === code ? "ao-filter__tab--active" : ""}`}
+                onClick={() => update({ status: code || null })}
+              >
+                {code ? words(code) : "All"}
+                {counts && (
+                  <Count
+                    value={code ? (counts.byStatus[code] ?? 0) : counts.total}
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="ao-filter__right">
+            <DateFilter
+              from={from}
+              to={to}
+              onChange={(range) => update(range)}
+            />
+            <div className="ao-filter__search">
+              <TextField
+                type="search"
+                label="Search orders"
+                labelHidden
+                placeholder="Search orders"
+                value={search}
+                onValueChange={setSearch}
+                maxLength={200}
+                autoComplete="off"
               />
-              <div className="ao-filter__search">
-                <TextField
-                  label="Search orders"
-                  labelHidden
-                  prefix={<Icon source={SearchIcon} tone="subdued" />}
-                  placeholder="Search orders"
-                  value={search}
-                  onChange={setSearch}
-                  maxLength={200}
-                  autoComplete="off"
-                  clearButton
-                  onClearButtonClick={() => {
-                    setSearch("");
-                    update({ q: null });
-                  }}
-                />
-              </div>
             </div>
           </div>
-          <div className="ao-table-body">
-            <IndexTable
-              resourceName={{ singular: "order", plural: "orders" }}
-              itemCount={rows.length}
-              loading={loading}
-              selectable={false}
-              headings={[
-                { title: "Order" },
-                { title: "Store" },
-                { title: "Customer" },
-                { title: "Date" },
-                { title: "Total", alignment: "end" },
-                { title: "Payment" },
-                { title: "Fulfillment" },
-                { title: "Source" },
-              ]}
-              emptyState={
-                <EmptySearchResult
-                  title="No orders found"
-                  description="Try changing the filters or search term"
-                  withIllustration
-                />
-              }
-            >
-              {rows.map((row, index) => (
-                <IndexTable.Row
-                  id={`${row.store_id}:${row.order_id}`}
-                  key={`${row.store_id}:${row.order_id}`}
-                  position={index}
-                  onClick={() =>
-                    update(
-                      { store: row.store_id, order: numericId(row.order_id) },
-                      { keepPage: true, newEntry: true },
-                    )
-                  }
-                >
-                  <IndexTable.Cell>
-                    <InlineStack gap="150" blockAlign="center" wrap={false}>
-                      <Text as="span" fontWeight="semibold">
-                        {row.order_name}
-                      </Text>
-                      {row.is_test && <Badge size="small">Test</Badge>}
-                      {row.cancelled_at && (
-                        <Badge size="small" tone="critical">
-                          Cancelled
-                        </Badge>
+        </div>
+        <div
+          className={`ao-table-body ${loading ? "ao-table-body--loading" : ""}`}
+        >
+          <STable loading={loading}>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Order</STableHeader>
+              <STableHeader listSlot="labeled">Store</STableHeader>
+              <STableHeader listSlot="labeled">Customer</STableHeader>
+              <STableHeader listSlot="labeled">Date</STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Total
+              </STableHeader>
+              <STableHeader listSlot="labeled">Payment</STableHeader>
+              <STableHeader listSlot="labeled">Fulfillment</STableHeader>
+              <STableHeader listSlot="labeled">Source</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {rows.map((row) => {
+                const id = numericId(row.order_id);
+                // The row passes its click on to this link, which keyboard users tab to.
+                const linkId = `order-${row.store_id}-${id}`;
+                return (
+                  <STableRow key={linkId} clickDelegate={linkId}>
+                    <STableCell>
+                      <div className="flex items-center gap-1.5">
+                        <SLink
+                          id={linkId}
+                          onClick={() =>
+                            update(
+                              { store: row.store_id, order: id },
+                              { keepPage: true, newEntry: true },
+                            )
+                          }
+                        >
+                          <SText fontWeight="semibold">{row.order_name}</SText>
+                        </SLink>
+                        {row.is_test && <SBadge>Test</SBadge>}
+                        {row.cancelled_at && (
+                          <SBadge tone="critical">Cancelled</SBadge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <SText color="subdued">{id}</SText>
+                        <CopyButton value={id} label="order ID" />
+                      </div>
+                    </STableCell>
+                    <STableCell>
+                      <div>{storeLabel(row.store)}</div>
+                      <div className="flex items-center gap-1.5">
+                        <SText color="subdued">{row.store.domain}</SText>
+                        <CopyButton value={row.store.domain} label="domain" />
+                      </div>
+                    </STableCell>
+                    <STableCell>
+                      <div>{row.customer_name ?? "—"}</div>
+                      {row.customer_email && (
+                        <SText color="subdued">{row.customer_email}</SText>
                       )}
-                    </InlineStack>
-                    <InlineStack gap="150" blockAlign="center" wrap={false}>
-                      <Text as="span" tone="subdued" variant="bodySm">
-                        {numericId(row.order_id)}
-                      </Text>
-                      <CopyButton
-                        value={numericId(row.order_id)}
-                        label="order ID"
-                      />
-                    </InlineStack>
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Text as="p">{storeLabel(row.store)}</Text>
-                    <InlineStack gap="150" blockAlign="center" wrap={false}>
-                      <Text as="span" tone="subdued" variant="bodySm">
-                        {row.store.domain}
-                      </Text>
-                      <CopyButton value={row.store.domain} label="domain" />
-                    </InlineStack>
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Text as="p">{row.customer_name ?? "—"}</Text>
-                    {row.customer_email && (
-                      <Text as="p" tone="subdued" variant="bodySm">
-                        {row.customer_email}
-                      </Text>
-                    )}
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    {formatDate(row.ordered_at)}
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Text as="p" alignment="end" numeric>
+                    </STableCell>
+                    <STableCell>{formatDate(row.ordered_at)}</STableCell>
+                    <STableCell>
                       {money(row.total_amount, row.currency_code)}
-                    </Text>
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Badge tone={paymentTone(row.financial_status)}>
-                      {words(row.financial_status)}
-                    </Badge>
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Badge tone={fulfillmentTone(row.fulfillment_status)}>
-                      {fulfillmentLabel(row.fulfillment_status)}
-                    </Badge>
-                  </IndexTable.Cell>
-                  <IndexTable.Cell>
-                    <Badge>{sourceLabel(row.source)}</Badge>
-                  </IndexTable.Cell>
-                </IndexTable.Row>
-              ))}
-            </IndexTable>
-          </div>
-          <TableFooter
-            page={page}
-            pageSize={PAGE_SIZE}
-            shown={rows.length}
-            total={list ? list.total : 0}
-            noun="orders"
-            onPage={(next) =>
-              update(
-                { page: next > 1 ? String(next) : null },
-                { keepPage: true },
-              )
-            }
-          />
-        </Card>
+                    </STableCell>
+                    <STableCell>
+                      <SBadge tone={paymentTone(row.financial_status)}>
+                        {words(row.financial_status)}
+                      </SBadge>
+                    </STableCell>
+                    <STableCell>
+                      <SBadge tone={fulfillmentTone(row.fulfillment_status)}>
+                        {fulfillmentLabel(row.fulfillment_status)}
+                      </SBadge>
+                    </STableCell>
+                    <STableCell>
+                      <SBadge>{sourceLabel(row.source)}</SBadge>
+                    </STableCell>
+                  </STableRow>
+                );
+              })}
+            </STableBody>
+          </STable>
+          {!loading && rows.length === 0 && <NoRows title="No orders found" />}
+        </div>
+        <TableFooter
+          page={page}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          total={list ? list.total : 0}
+          noun="orders"
+          onPage={(next) =>
+            update({ page: next > 1 ? String(next) : null }, { keepPage: true })
+          }
+        />
       </div>
     </>
   );
@@ -342,19 +315,15 @@ function DateFilter({
   to: string;
   onChange: (range: { from: string | null; to: string | null }) => void;
 }) {
-  const applied = () => {
-    const start = fromDay(from) ?? new Date();
-    return { start, end: fromDay(to) ?? start };
-  };
-  const [open, setOpen] = useState(false);
-  const [range, setRange] = useState(applied);
-  const [{ month, year }, setMonth] = useState({
-    month: range.end.getMonth(),
-    year: range.end.getFullYear(),
-  });
-
   const start = fromDay(from);
   const end = fromDay(to);
+  const appliedFrom = toDay(start ?? new Date());
+  const appliedTo = end ? toDay(end) : appliedFrom;
+  const applied = `${appliedFrom}--${appliedTo}`;
+  // Read on Apply, not kept in state: the calendar fires no event while only one day is picked.
+  const calendar = useRef<PolarisElement<"s-date-picker">>(null);
+  const [month, setMonth] = useState(appliedTo.slice(0, 7));
+
   const day = (date: Date) => formatDate(date.toISOString(), false);
   const label =
     start && end
@@ -362,75 +331,62 @@ function DateFilter({
         ? day(start)
         : `${day(start)} – ${day(end)}`
       : "All time";
-  const close = () => setOpen(false);
+  const apply = () => {
+    // `2026-12-01--2026-12-24`, or `2026-12-01--` after one click: that single day.
+    const [first, last] = (calendar.current?.value ?? "").split("--");
+    if (first) onChange({ from: first, to: last || first });
+  };
 
   return (
-    <Popover
-      active={open}
-      onClose={close}
-      preferredAlignment="right"
-      autofocusTarget="none"
-      activator={
-        <Button
-          icon={CalendarIcon}
-          disclosure
-          onClick={() => {
-            if (!open) {
-              const current = applied();
-              setRange(current);
-              setMonth({
-                month: current.end.getMonth(),
-                year: current.end.getFullYear(),
-              });
-            }
-            setOpen(!open);
-          }}
-        >
-          {`Order date: ${label}`}
-        </Button>
-      }
-    >
-      <div className="ao-date-filter">
-        <Text as="h3" variant="headingSm">
-          Order date
-        </Text>
-        <div className="py-3">
-          <DatePicker
-            month={month}
-            year={year}
-            selected={range}
-            onChange={setRange}
-            onMonthChange={(nextMonth, nextYear) =>
-              setMonth({ month: nextMonth, year: nextYear })
-            }
-            allowRange
-          />
-        </div>
-        <InlineStack align="space-between" blockAlign="center">
-          <Button
-            variant="plain"
-            disabled={!start && !end}
-            onClick={() => {
-              onChange({ from: null, to: null });
-              close();
-            }}
-          >
-            Clear
-          </Button>
-          <InlineStack gap="200">
-            <Button onClick={close}>Cancel</Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                onChange({ from: toDay(range.start), to: toDay(range.end) });
-                close();
-              }}
+    <>
+      <SButton icon="calendar" commandFor={DATE_POPOVER}>
+        {`Order date: ${label}`}
+      </SButton>
+      <SPopover
+        id={DATE_POPOVER}
+        // Drops what was picked but not applied last time.
+        onShow={() => {
+          if (calendar.current) calendar.current.value = applied;
+          setMonth(appliedTo.slice(0, 7));
+        }}
+      >
+        <div className="ao-date-filter">
+          <SHeading>Order date</SHeading>
+          <div className="py-3">
+            <DatePicker
+              ref={calendar}
+              type="range"
+              view={month}
+              value={applied}
+              onViewChange={(event) => setMonth(event.currentTarget.view)}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <SButton
+              variant="tertiary"
+              disabled={!start && !end}
+              commandFor={DATE_POPOVER}
+              command="--hide"
+              onClick={() => onChange({ from: null, to: null })}
             >
-              Apply
-            </Button>
-          </InlineStack>
-        </InlineStack>
-      </div>
-    </Popover>
+              Clear
+            </SButton>
+            <div className="flex gap-2">
+              <SButton commandFor={DATE_POPOVER} command="--hide">
+                Cancel
+              </SButton>
+              <SButton
+                variant="primary"
+                commandFor={DATE_POPOVER}
+                command="--hide"
+                onClick={apply}
+              >
+                Apply
+              </SButton>
+            </div>
+          </div>
+        </div>
+      </SPopover>
+    </>
   );
 }

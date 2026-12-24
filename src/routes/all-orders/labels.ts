@@ -1,8 +1,8 @@
-import type { BadgeProps } from "@shopify/polaris";
+import type { PolarisElementProps } from "../../components/ui";
 import { ApiError } from "../../lib/api-client";
 import type { BackfillJob, BackfillStatus, OrderStore } from "./type";
 
-type Tone = BadgeProps["tone"];
+type Tone = PolarisElementProps<"s-badge">["tone"];
 
 /** `PARTIALLY_REFUNDED` → `Partially refunded`. Shopify may add statuses, so no fixed list. */
 export function words(code: string | null | undefined): string {
@@ -24,14 +24,14 @@ export const PAYMENT_TABS = [
 export function paymentTone(status: string | null): Tone {
   if (status === "PAID") return "success";
   if (status === "PENDING" || status === "PARTIALLY_PAID") return "warning";
-  if (status === "AUTHORIZED") return "attention";
+  if (status === "AUTHORIZED") return "caution";
   if (status === "EXPIRED") return "critical";
   return undefined;
 }
 
 export function fulfillmentTone(status: string | null): Tone {
   if (status === "FULFILLED") return "success";
-  if (status === null || status === "UNFULFILLED") return "attention";
+  if (status === null || status === "UNFULFILLED") return "caution";
   if (status === "PARTIALLY_FULFILLED") return "warning";
   return undefined;
 }
@@ -95,7 +95,7 @@ export const BACKFILL_STATUS: Record<
 > = {
   QUEUED: { label: "Queued", tone: undefined },
   RUNNING: { label: "Running", tone: "info" },
-  IMPORTING: { label: "Importing", tone: "attention" },
+  IMPORTING: { label: "Importing", tone: "caution" },
   COMPLETED: { label: "Completed", tone: "success" },
   FAILED: { label: "Failed", tone: "critical" },
   CANCELLED: { label: "Cancelled", tone: undefined },

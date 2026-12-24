@@ -1,10 +1,10 @@
 /* Look of the FlashX admin's Orders page, which this page copies on purpose (owner, 2026-12-23). */
 
-.ao-page {
-  --ao-border: #e3e3e3;
-  min-height: 100%;
-  padding: 24px;
-  background: var(--p-color-bg);
+/* Same surface as s-section, for cards whose inside we have to lay out ourselves. */
+.ao-card {
+  border-radius: var(--radius-pui-section);
+  background: var(--color-pui-surface);
+  box-shadow: var(--shadow-pui-section);
 }
 
 /* Counters */
@@ -13,9 +13,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   padding: 12px;
-  border-radius: var(--p-border-radius-300);
-  background: var(--p-color-bg-surface);
-  box-shadow: var(--p-shadow-100);
 }
 .ao-stat {
   display: flex;
@@ -24,7 +21,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ao-stat-border);
   border-left: 4px solid var(--ao-stat-accent);
-  border-radius: var(--p-border-radius-300);
+  border-radius: var(--radius-pui-control);
   background: var(--ao-stat-bg);
 }
 .ao-stat__value {
@@ -67,7 +64,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px;
-  border-bottom: 1px solid var(--ao-border);
+  border-bottom: 1px solid var(--color-pui-border);
 }
 .ao-filter__tabs {
   display: flex;
@@ -127,34 +124,22 @@
 }
 
 /* Tables: the card fits the window and only its rows scroll. */
-.ao-table-card > .Polaris-ShadowBevel > .Polaris-Box {
+.ao-table-card {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 112px);
+  overflow: hidden;
 }
-.ao-table-body,
-.ao-table-body > .Polaris-IndexTable,
-.ao-table-body .Polaris-IndexTable__IndexTableWrapper {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-.ao-table-body .Polaris-IndexTable-ScrollContainer {
+.ao-table-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
 }
-.ao-table-body .Polaris-IndexTable__ScrollBarContainer {
-  display: none;
-}
-.ao-table-body
-  .Polaris-IndexTable__Table
-  .Polaris-IndexTable__TableHeading.Polaris-IndexTable__TableHeading {
-  position: sticky;
-  top: 0;
-  z-index: 35;
+/* s-table centres its spinner on itself, so an empty table needs height to keep it off the
+   column headers. */
+.ao-table-body--loading {
+  min-height: 240px;
 }
 .ao-table-footer {
   display: grid;
@@ -163,7 +148,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-top: 1px solid var(--ao-border);
+  border-top: 1px solid var(--color-pui-border);
 }
 .ao-copy {
   display: inline-flex;
@@ -189,14 +174,14 @@
 }
 .ao-start__main {
   min-width: 0;
-  border-right: 1px solid var(--ao-border);
+  border-right: 1px solid var(--color-pui-border);
 }
 .ao-start__head {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--ao-border);
+  border-bottom: 1px solid var(--color-pui-border);
 }
 .ao-start__icon {
   display: grid;
@@ -222,11 +207,17 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--radius-pui-section) var(--radius-pui-section) 0;
   background: #f7f7f7;
 }
 .ao-start__since {
+  display: flex;
+  gap: 8px;
   max-width: 260px;
+}
+/* Level with the field itself, below its label. */
+.ao-start__calendar {
+  padding-top: 26px;
 }
 .ao-tiles {
   display: grid;
@@ -238,7 +229,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--ao-border);
+  border: 1px solid var(--color-pui-border);
   border-radius: 10px;
   background: #fff;
   text-align: left;
@@ -249,9 +240,9 @@
 }
 .ao-tile--selected,
 .ao-tile--selected:hover {
-  border-color: var(--p-color-border-focus);
+  border-color: var(--color-pui-focus);
   background: #f0f5ff;
-  box-shadow: inset 0 0 0 1px var(--p-color-border-focus);
+  box-shadow: inset 0 0 0 1px var(--color-pui-focus);
 }
 .ao-tile__dot {
   flex: 0 0 auto;
@@ -263,7 +254,7 @@
   border-radius: 50%;
 }
 .ao-tile--selected .ao-tile__dot {
-  border: 5px solid var(--p-color-border-focus);
+  border: 5px solid var(--color-pui-focus);
 }
 .ao-jobs-header {
   display: flex;
@@ -272,7 +263,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--ao-border);
+  border-bottom: 1px solid var(--color-pui-border);
 }
 .ao-status {
   display: flex;
@@ -294,7 +285,7 @@
   overflow: hidden;
   border: 0;
   background: none;
-  color: var(--p-color-text-critical);
+  color: var(--color-pui-text-critical);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -302,12 +293,6 @@
 }
 
 /* Order detail */
-.ao-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-}
 .ao-detail__top {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -318,34 +303,20 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-/* Cards in one row are equally tall. */
-.ao-detail__top > *,
-.ao-detail__thirds > *,
-.ao-detail__top > * > .Polaris-Box,
-.ao-detail__thirds > * > .Polaris-Box {
-  height: 100%;
-}
 .ao-detail__fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px 16px;
-}
-.ao-detail
-  .Polaris-IndexTable__Table
-  .Polaris-IndexTable__TableHeading.Polaris-IndexTable__TableHeading {
-  background: var(--p-color-bg-surface);
-  color: var(--p-color-text);
-  font-weight: 450;
 }
 .ao-json {
   max-height: 420px;
   margin: 0;
   padding: 12px;
   overflow: auto;
-  border: 1px solid var(--ao-border);
-  border-radius: var(--p-border-radius-200);
-  background: var(--p-color-bg-surface-secondary);
-  font-family: var(--p-font-family-mono);
+  border: 1px solid var(--color-pui-border);
+  border-radius: var(--radius-pui-control);
+  background: var(--color-pui-surface-subdued);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -358,10 +329,10 @@
   }
   .ao-start__main {
     border-right: 0;
-    border-bottom: 1px solid var(--ao-border);
+    border-bottom: 1px solid var(--color-pui-border);
   }
   .ao-start__aside {
-    border-radius: 0 0 12px 12px;
+    border-radius: 0 0 var(--radius-pui-section) var(--radius-pui-section);
   }
   .ao-filter {
     flex-direction: column;

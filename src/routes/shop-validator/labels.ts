@@ -1,4 +1,4 @@
-import type { BadgeProps, BannerProps } from "@shopify/polaris";
+import type { PolarisElementProps } from "../../components/ui";
 import { ApiError } from "../../lib/api-client";
 import type {
   AppStatus,
@@ -7,8 +7,14 @@ import type {
   SessionState,
 } from "./type";
 
-type BadgeLook = { label: string; tone: BadgeProps["tone"] };
-type ResultLook = { title: string; tone: BannerProps["tone"] };
+type BadgeLook = {
+  label: string;
+  tone: PolarisElementProps<"s-badge">["tone"];
+};
+type ResultLook = {
+  title: string;
+  tone: PolarisElementProps<"s-banner">["tone"];
+};
 
 export const STATUS: Record<AppStatus, BadgeLook> = {
   INSTALLED: { label: "Installed", tone: "success" },

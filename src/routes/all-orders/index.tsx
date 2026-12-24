@@ -1,6 +1,6 @@
-import { BlockStack, Tabs, Text } from "@shopify/polaris";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Page, SText, Tabs } from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import "./all-orders.css";
 import BackfillTab from "./backfill-tab";
@@ -69,22 +69,20 @@ export default function AllOrders() {
   );
   const tab = TABS[selected].id;
   return (
-    <div className="ao-page">
-      <BlockStack gap="400">
-        <Stats />
-        <Tabs
-          tabs={TABS}
-          selected={selected}
-          // Each tab has its own filters, so none carry over.
-          onSelect={(index) =>
-            setParams(index === 0 ? {} : { tab: TABS[index].id })
-          }
-        />
-        {tab === "orders" && <OrdersTab params={params} update={update} />}
-        {tab === "backfill" && <BackfillTab params={params} update={update} />}
-        {tab === "stores" && <StoresTab />}
-      </BlockStack>
-    </div>
+    <Page fullWidth>
+      <Stats />
+      <Tabs
+        tabs={TABS}
+        selected={selected}
+        // Each tab has its own filters, so none carry over.
+        onSelect={(index) =>
+          setParams(index === 0 ? {} : { tab: TABS[index].id })
+        }
+      />
+      {tab === "orders" && <OrdersTab params={params} update={update} />}
+      {tab === "backfill" && <BackfillTab params={params} update={update} />}
+      {tab === "stores" && <StoresTab />}
+    </Page>
   );
 }
 
@@ -104,12 +102,10 @@ function Stats() {
   }, []);
 
   return (
-    <div className="ao-stats">
+    <div className="ao-card ao-stats">
       {STATS.map(({ label, status, look }) => (
         <div key={label} className={`ao-stat ao-stat--${look}`}>
-          <Text as="p" variant="bodySm" tone="subdued">
-            {label}
-          </Text>
+          <SText color="subdued">{label}</SText>
           <p className="ao-stat__value">
             {counts
               ? (status
@@ -118,11 +114,7 @@ function Stats() {
                 ).toLocaleString()
               : "–"}
           </p>
-          {failed && (
-            <Text as="p" variant="bodySm" tone="critical">
-              Couldn’t count
-            </Text>
-          )}
+          {failed && <p className="text-pui-text-critical">Couldn’t count</p>}
         </div>
       ))}
     </div>

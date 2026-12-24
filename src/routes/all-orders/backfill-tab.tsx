@@ -1,17 +1,19 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
-  Card,
-  EmptySearchResult,
-  IndexTable,
-  InlineStack,
-  Modal,
-  Text,
-} from "@shopify/polaris";
-import { RefreshIcon } from "@shopify/polaris-icons";
 import { useCallback, useEffect, useState } from "react";
+import {
+  Modal,
+  SBadge,
+  SBanner,
+  SButton,
+  SHeading,
+  SParagraph,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import {
   BACKFILL_STATUS,
@@ -23,7 +25,7 @@ import {
   stepNote,
 } from "./labels";
 import type { TabProps } from "./orders-tab";
-import { TableFooter } from "./parts";
+import { NoRows, TableFooter } from "./parts";
 import StartBackfill from "./start-backfill";
 import type {
   BackfillJob,
@@ -181,28 +183,24 @@ export default function BackfillTab({ params, update }: TabProps) {
   return (
     <>
       {data && !data.enabled && (
-        <Banner
+        <SBanner
           tone="warning"
-          title="Backfills are switched off on this server"
+          heading="Backfills are switched off on this server"
         >
           <p>
             Set ORDER_BACKFILL_ENABLED=true and restart the backend. Queued
             backfills wait until then.
           </p>
-        </Banner>
+        </SBanner>
       )}
       {data?.paused && (
-        <Banner
+        <SBanner
           tone="warning"
-          title={
+          heading={
             data.bulkExportsOff
               ? "All backfills are paused: Shopify bulk queries are off"
               : "All backfills are paused"
           }
-          action={{
-            content: "Resume all",
-            onAction: () => ask({ action: "resume" }),
-          }}
         >
           {data.bulkExportsOff ? (
             <p>
@@ -214,25 +212,33 @@ export default function BackfillTab({ params, update }: TabProps) {
           ) : (
             <p>New backfills can be queued. They start after you resume.</p>
           )}
-        </Banner>
+          <SButton
+            slot="secondary-actions"
+            onClick={() => ask({ action: "resume" })}
+          >
+            Resume all
+          </SButton>
+        </SBanner>
       )}
       {error && (
-        <Banner tone="critical" title="Couldn’t load the backfills">
+        <SBanner tone="critical" heading="Couldn’t load the backfills">
           <p>{error}</p>
-        </Banner>
+        </SBanner>
       )}
 
       {storesError && (
-        <Banner
+        <SBanner
           tone="critical"
-          title="Couldn’t load the stores, so no backfill can be started"
-          action={{
-            content: "Try again",
-            onAction: () => setStoresTry((n) => n + 1),
-          }}
+          heading="Couldn’t load the stores, so no backfill can be started"
         >
           <p>{storesError}</p>
-        </Banner>
+          <SButton
+            slot="secondary-actions"
+            onClick={() => setStoresTry((n) => n + 1)}
+          >
+            Try again
+          </SButton>
+        </SBanner>
       )}
 
       <StartBackfill
@@ -241,96 +247,85 @@ export default function BackfillTab({ params, update }: TabProps) {
         onStarted={refresh}
       />
 
-      <div className="ao-table-card">
-        <Card padding="0">
-          <div className="ao-jobs-header">
-            <InlineStack gap="300" blockAlign="center">
-              <Text as="h2" variant="headingSm">
-                Backfill jobs
-              </Text>
-              <div className="ao-filter__tabs" role="group" aria-label="Status">
-                {["", ...STATUSES].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={status === value}
-                    className={`ao-filter__tab ${status === value ? "ao-filter__tab--active" : ""}`}
-                    onClick={() => update({ status: value || null })}
-                  >
-                    {value
-                      ? BACKFILL_STATUS[value as BackfillStatus].label
-                      : "All"}
-                  </button>
-                ))}
-              </div>
-            </InlineStack>
-            <InlineStack gap="200" blockAlign="center" wrap={false}>
-              {data && !data.paused && (
-                <Button size="slim" onClick={() => ask({ action: "pause" })}>
-                  Pause all
-                </Button>
-              )}
-              <Button
-                variant="tertiary"
-                icon={RefreshIcon}
-                accessibilityLabel="Refresh"
-                onClick={refresh}
-              />
-            </InlineStack>
+      <div className="ao-card ao-table-card">
+        <div className="ao-jobs-header">
+          <div className="flex flex-wrap items-center gap-3">
+            <SHeading>Backfill jobs</SHeading>
+            <div className="ao-filter__tabs" role="group" aria-label="Status">
+              {["", ...STATUSES].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={status === value}
+                  className={`ao-filter__tab ${status === value ? "ao-filter__tab--active" : ""}`}
+                  onClick={() => update({ status: value || null })}
+                >
+                  {value
+                    ? BACKFILL_STATUS[value as BackfillStatus].label
+                    : "All"}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="ao-table-body">
-            <IndexTable
-              resourceName={{ singular: "job", plural: "jobs" }}
-              itemCount={rows.length}
-              loading={loading}
-              selectable={false}
-              headings={[
-                { title: "Store" },
-                { title: "Status" },
-                { title: "Range" },
-                { title: "Imported", alignment: "end" },
-                { title: "Attempts", alignment: "end" },
-                { title: "Requested by" },
-                { title: "Created" },
-                { title: "Started" },
-                { title: "Finished" },
-                { title: "Error" },
-                { title: "Actions" },
-              ]}
-              emptyState={
-                <EmptySearchResult
-                  title="No jobs found"
-                  description="Try changing the filters or search term"
-                  withIllustration
-                />
-              }
-            >
-              {rows.map((job, index) => (
+          <div className="flex shrink-0 items-center gap-2">
+            {data && !data.paused && (
+              <SButton onClick={() => ask({ action: "pause" })}>
+                Pause all
+              </SButton>
+            )}
+            <SButton
+              variant="tertiary"
+              icon="refresh"
+              accessibilityLabel="Refresh"
+              onClick={refresh}
+            />
+          </div>
+        </div>
+        <div
+          className={`ao-table-body ${loading ? "ao-table-body--loading" : ""}`}
+        >
+          <STable loading={loading}>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Store</STableHeader>
+              <STableHeader listSlot="labeled">Status</STableHeader>
+              <STableHeader listSlot="labeled">Range</STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Imported
+              </STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Attempts
+              </STableHeader>
+              <STableHeader listSlot="labeled">Requested by</STableHeader>
+              <STableHeader listSlot="labeled">Created</STableHeader>
+              <STableHeader listSlot="labeled">Started</STableHeader>
+              <STableHeader listSlot="labeled">Finished</STableHeader>
+              <STableHeader listSlot="labeled">Error</STableHeader>
+              <STableHeader listSlot="labeled">Actions</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {rows.map((job) => (
                 <JobRow
                   key={job.id}
                   job={job}
-                  index={index}
                   canRetry={data?.enabled ?? false}
                   onAsk={ask}
                   onShowError={() => setShownError(job)}
                 />
               ))}
-            </IndexTable>
-          </div>
-          <TableFooter
-            page={page}
-            pageSize={PAGE_SIZE}
-            shown={rows.length}
-            total={data?.total ?? 0}
-            noun="jobs"
-            onPage={(next) =>
-              update(
-                { page: next > 1 ? String(next) : null },
-                { keepPage: true },
-              )
-            }
-          />
-        </Card>
+            </STableBody>
+          </STable>
+          {!loading && rows.length === 0 && <NoRows title="No jobs found" />}
+        </div>
+        <TableFooter
+          page={page}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          total={data?.total ?? 0}
+          noun="jobs"
+          onPage={(next) =>
+            update({ page: next > 1 ? String(next) : null }, { keepPage: true })
+          }
+        />
       </div>
 
       {confirm && copy && (
@@ -352,16 +347,10 @@ export default function BackfillTab({ params, update }: TabProps) {
             },
           ]}
         >
-          <Modal.Section>
-            <BlockStack gap="300">
-              {actionError && (
-                <Banner tone="critical">
-                  <p>{actionError}</p>
-                </Banner>
-              )}
-              <Text as="p">{copy.body}</Text>
-            </BlockStack>
-          </Modal.Section>
+          <div className="flex flex-col gap-3">
+            {actionError && <SBanner tone="critical">{actionError}</SBanner>}
+            <SParagraph>{copy.body}</SParagraph>
+          </div>
         </Modal>
       )}
       {shownError && (
@@ -370,11 +359,7 @@ export default function BackfillTab({ params, update }: TabProps) {
           title={`Error: ${domainOf(shownError)}`}
           onClose={() => setShownError(null)}
         >
-          <Modal.Section>
-            <Text as="p" breakWord>
-              {shownError.error}
-            </Text>
-          </Modal.Section>
+          <p className="[overflow-wrap:anywhere]">{shownError.error}</p>
         </Modal>
       )}
     </>
@@ -383,13 +368,11 @@ export default function BackfillTab({ params, update }: TabProps) {
 
 function JobRow({
   job,
-  index,
   canRetry,
   onAsk,
   onShowError,
 }: {
   job: BackfillJob;
-  index: number;
   canRetry: boolean;
   onAsk: (confirm: Confirm) => void;
   onShowError: () => void;
@@ -397,55 +380,49 @@ function JobRow({
   const { label, tone } = BACKFILL_STATUS[job.status];
   const note = stepNote(job);
   return (
-    <IndexTable.Row id={job.id} position={index}>
-      <IndexTable.Cell>
-        <Text as="span" fontWeight="semibold">
-          {domainOf(job)}
-        </Text>
-      </IndexTable.Cell>
-      <IndexTable.Cell>
+    <STableRow>
+      <STableCell>
+        <SText fontWeight="semibold">{domainOf(job)}</SText>
+      </STableCell>
+      <STableCell>
         <div className="ao-status">
-          <Badge tone={tone}>{label}</Badge>
+          <SBadge tone={tone}>{label}</SBadge>
           {note && <p className="ao-status__note">{note}</p>}
         </div>
-      </IndexTable.Cell>
-      <IndexTable.Cell>
-        <Text as="p">{RANGE_LABELS[job.range] ?? "—"}</Text>
+      </STableCell>
+      <STableCell>
+        <div>{RANGE_LABELS[job.range] ?? "—"}</div>
         {job.since && (
-          <Text as="p" tone="subdued" variant="bodySm">
+          <SText color="subdued">
             {`Since ${formatDate(job.since, false)}`}
-          </Text>
+          </SText>
         )}
-      </IndexTable.Cell>
-      <IndexTable.Cell>
-        <Text as="p" alignment="end" numeric>
+      </STableCell>
+      <STableCell>
+        <div>
           {job.orders_imported.toLocaleString()}
           {/* Shopify counts all orders, so with a start date the two don't compare. */}
           {isActive(job) && job.expected_orders !== null && !job.since
             ? ` of ${job.expected_orders.toLocaleString()}`
             : ""}
-        </Text>
+        </div>
         {job.skipped_orders > 0 && (
-          <Text as="p" alignment="end" tone="critical" variant="bodySm">
+          <div className="text-pui-text-critical">
             {`${job.skipped_orders.toLocaleString()} skipped`}
-          </Text>
+          </div>
         )}
         {job.orphan_lines > 0 && (
-          <Text as="p" alignment="end" tone="critical" variant="bodySm">
+          <div className="text-pui-text-critical">
             {`${job.orphan_lines.toLocaleString()} ${job.orphan_lines === 1 ? "line" : "lines"} not saved`}
-          </Text>
+          </div>
         )}
-      </IndexTable.Cell>
-      <IndexTable.Cell>
-        <Text as="p" alignment="end" numeric>
-          {job.attempts}
-        </Text>
-      </IndexTable.Cell>
-      <IndexTable.Cell>{job.requested_by}</IndexTable.Cell>
-      <IndexTable.Cell>{formatDate(job.created_at)}</IndexTable.Cell>
-      <IndexTable.Cell>{formatDate(job.started_at)}</IndexTable.Cell>
-      <IndexTable.Cell>{formatDate(job.finished_at)}</IndexTable.Cell>
-      <IndexTable.Cell>
+      </STableCell>
+      <STableCell>{job.attempts}</STableCell>
+      <STableCell>{job.requested_by}</STableCell>
+      <STableCell>{formatDate(job.created_at)}</STableCell>
+      <STableCell>{formatDate(job.started_at)}</STableCell>
+      <STableCell>{formatDate(job.finished_at)}</STableCell>
+      <STableCell>
         {job.error ? (
           <button type="button" className="ao-error" onClick={onShowError}>
             {job.error}
@@ -453,23 +430,22 @@ function JobRow({
         ) : (
           "—"
         )}
-      </IndexTable.Cell>
-      <IndexTable.Cell>
+      </STableCell>
+      <STableCell>
         {isActive(job) && (
-          <Button size="slim" onClick={() => onAsk({ action: "cancel", job })}>
+          <SButton onClick={() => onAsk({ action: "cancel", job })}>
             Cancel
-          </Button>
+          </SButton>
         )}
         {(job.status === "FAILED" || job.status === "CANCELLED") && (
-          <Button
-            size="slim"
+          <SButton
             disabled={!canRetry}
             onClick={() => onAsk({ action: "retry", job })}
           >
             Retry
-          </Button>
+          </SButton>
         )}
-      </IndexTable.Cell>
-    </IndexTable.Row>
+      </STableCell>
+    </STableRow>
   );
 }

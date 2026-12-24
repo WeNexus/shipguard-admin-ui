@@ -1,6 +1,5 @@
-import { Icon, Pagination, Text } from "@shopify/polaris";
-import { ClipboardCheckIcon, ClipboardIcon } from "@shopify/polaris-icons";
 import { useEffect, useState } from "react";
+import { SButton, SHeading, SIcon, SText } from "../../components/ui";
 import { lastPage } from "./labels";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
@@ -24,11 +23,18 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         );
       }}
     >
-      <Icon
-        source={copied ? ClipboardCheckIcon : ClipboardIcon}
-        tone="subdued"
-      />
+      <SIcon type={copied ? "clipboard-check" : "clipboard"} color="subdued" />
     </button>
+  );
+}
+
+/** Under the column headers when a finished search found nothing. */
+export function NoRows({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col items-center gap-1 py-12">
+      <SHeading>{title}</SHeading>
+      <SText color="subdued">Try changing the filters or search term</SText>
+    </div>
   );
 }
 
@@ -53,16 +59,27 @@ export function TableFooter({
   const last = shown ? first + shown - 1 : 0;
   return (
     <div className="ao-table-footer">
-      <Text as="span" tone="subdued">
+      <SText color="subdued">
         {`Showing ${first.toLocaleString()}–${last.toLocaleString()} ${total === null ? "" : `of ${total.toLocaleString()} `}${noun}`}
-      </Text>
-      <Pagination
-        hasPrevious={page > 1}
-        hasNext={pages === null ? shown === pageSize : page < pages}
-        onPrevious={() => onPage(page - 1)}
-        onNext={() => onPage(page + 1)}
-        label={`Page ${page.toLocaleString()}${pages === null ? "" : ` of ${pages.toLocaleString()}`}`}
-      />
+      </SText>
+      {/* Not the kit's Pagination: that one needs to know how many pages there are. */}
+      <div className="flex items-center gap-3">
+        <SButton
+          icon="chevron-left"
+          accessibilityLabel="Previous page"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+        />
+        <SText>
+          {`Page ${page.toLocaleString()}${pages === null ? "" : ` of ${pages.toLocaleString()}`}`}
+        </SText>
+        <SButton
+          icon="chevron-right"
+          accessibilityLabel="Next page"
+          disabled={pages === null ? shown !== pageSize : page >= pages}
+          onClick={() => onPage(page + 1)}
+        />
+      </div>
       <span />
     </div>
   );

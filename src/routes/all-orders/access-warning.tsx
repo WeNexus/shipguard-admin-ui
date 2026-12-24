@@ -1,4 +1,4 @@
-import { Banner, InlineStack, Spinner, Text } from "@shopify/polaris";
+import { SBanner, SSpinner, SText } from "../../components/ui";
 import { storeLabel } from "./labels";
 import type { PickerStore } from "./type";
 import type { Access } from "./use-access-check";
@@ -16,21 +16,19 @@ interface Props {
 export default function AccessWarning({ access, stores, total }: Props) {
   if (access === "checking")
     return (
-      <InlineStack gap="200" blockAlign="center">
-        <Spinner size="small" accessibilityLabel="Checking order access" />
-        <Text as="p" tone="subdued">
-          Asking Shopify which orders we can read…
-        </Text>
-      </InlineStack>
+      <div className="flex items-center gap-2">
+        <SSpinner accessibilityLabel="Checking order access" />
+        <SText color="subdued">Asking Shopify which orders we can read…</SText>
+      </div>
     );
   if (access === "too-many")
     return (
-      <Banner tone="info">
+      <SBanner tone="info">
         <p>
           Too many stores to check one by one. Stores without access to all
           orders only get the last 60 days.
         </p>
-      </Banner>
+      </SBanner>
     );
 
   const { limited, unknown } = access;
@@ -42,9 +40,9 @@ export default function AccessWarning({ access, stores, total }: Props) {
   return (
     <>
       {limited.length > 0 && (
-        <Banner
+        <SBanner
           tone="warning"
-          title={
+          heading={
             total === 1
               ? "This store can only import the last 60 days of orders, not all"
               : `${limited.length} of ${total} stores can only import the last 60 days of orders, not all`
@@ -55,16 +53,16 @@ export default function AccessWarning({ access, stores, total }: Props) {
             Access to all orders (read_all_orders) has not been granted. Do you
             want to continue?
           </p>
-        </Banner>
+        </SBanner>
       )}
       {unknown.length > 0 && (
-        <Banner tone="info">
+        <SBanner tone="info">
           <p>
             {total === 1
               ? "We couldn’t check this store’s access with Shopify. It may only get the last 60 days."
               : `We couldn’t check the access of ${unknown.length} of ${total} stores. They may only get the last 60 days.`}
           </p>
-        </Banner>
+        </SBanner>
       )}
     </>
   );

@@ -1,12 +1,11 @@
-import {
-  Banner,
-  BlockStack,
-  Modal,
-  Select,
-  Text,
-  TextField,
-} from "@shopify/polaris";
 import { useState } from "react";
+import {
+  Modal,
+  SBanner,
+  SParagraph,
+  Select,
+  TextField,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import {
   errorText,
@@ -104,53 +103,48 @@ export default function StatusModal({
         { content: "Cancel", onAction: onClose, disabled: saving },
       ]}
     >
-      <Modal.Section>
-        <BlockStack gap="400">
-          <Select
-            label="Status"
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={(value) => setStatus(value as AppStatus)}
+      <div className="flex flex-col gap-4">
+        <Select
+          label="Status"
+          options={STATUS_OPTIONS}
+          value={status}
+          onValueChange={(value) => setStatus(value as AppStatus)}
+          disabled={saving}
+          helpText={`Now: ${STATUS[shop.appStatus].label}`}
+        />
+        {status === "BLOCKED" && (
+          <TextField
+            label="Reason (the merchant sees this)"
+            value={reason}
+            onValueChange={setReason}
+            maxLength={250}
+            helpText={`${reason.length}/250`}
+            multiline={2}
             disabled={saving}
-            helpText={`Now: ${STATUS[shop.appStatus].label}`}
+            autoComplete="off"
           />
-          {status === "BLOCKED" && (
-            <TextField
-              label="Reason (the merchant sees this)"
-              value={reason}
-              onChange={setReason}
-              maxLength={250}
-              showCharacterCount
-              multiline={2}
-              disabled={saving}
-              autoComplete="off"
-            />
-          )}
-          {!unchanged && <Text as="p">{effectOf(status, shop)}</Text>}
-          {partnerDate && (
-            <Text as="p" tone="subdued">
-              Uninstall date to save: {formatDateTime(partnerDate)} (from
-              Shopify)
-            </Text>
-          )}
-          {shop.appStatus === "BLOCKED" && status !== "BLOCKED" && (
-            <Banner tone="warning">
-              This lifts the suspension, so the merchant can install the app
-              again.
-            </Banner>
-          )}
-          {contradicts && (
-            <Banner tone="warning">
-              This contradicts Shopify, which says the app is{" "}
-              {installation?.result === "INSTALLED"
-                ? "installed"
-                : "uninstalled"}
-              .
-            </Banner>
-          )}
-          {error && <Banner tone="critical">{error}</Banner>}
-        </BlockStack>
-      </Modal.Section>
+        )}
+        {!unchanged && <SParagraph>{effectOf(status, shop)}</SParagraph>}
+        {partnerDate && (
+          <SParagraph color="subdued">
+            Uninstall date to save: {formatDateTime(partnerDate)} (from Shopify)
+          </SParagraph>
+        )}
+        {shop.appStatus === "BLOCKED" && status !== "BLOCKED" && (
+          <SBanner tone="warning">
+            This lifts the suspension, so the merchant can install the app
+            again.
+          </SBanner>
+        )}
+        {contradicts && (
+          <SBanner tone="warning">
+            This contradicts Shopify, which says the app is{" "}
+            {installation?.result === "INSTALLED" ? "installed" : "uninstalled"}
+            .
+          </SBanner>
+        )}
+        {error && <SBanner tone="critical">{error}</SBanner>}
+      </div>
     </Modal>
   );
 }

@@ -1,19 +1,19 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Button,
-  Card,
-  EmptySearchResult,
-  Icon,
-  IndexTable,
-  InlineStack,
-  Modal,
-  Text,
-  TextField,
-} from "@shopify/polaris";
-import { SearchIcon } from "@shopify/polaris-icons";
 import { useCallback, useEffect, useState } from "react";
+import {
+  Modal,
+  SBadge,
+  SBanner,
+  SButton,
+  SParagraph,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  TextField,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import AccessWarning from "./access-warning";
 import {
@@ -26,7 +26,7 @@ import {
   stepNote,
   storeLabel,
 } from "./labels";
-import { CopyButton, TableFooter } from "./parts";
+import { CopyButton, NoRows, TableFooter } from "./parts";
 import type {
   BackfillJob,
   BackfillStore,
@@ -123,80 +123,69 @@ export default function StoresTab() {
   return (
     <>
       {data && !data.enabled && (
-        <Banner
+        <SBanner
           tone="warning"
-          title="Backfills are switched off on this server"
+          heading="Backfills are switched off on this server"
         >
           <p>Set ORDER_BACKFILL_ENABLED=true and restart the backend.</p>
-        </Banner>
+        </SBanner>
       )}
       {error && (
-        <Banner tone="critical" title="Couldn’t load the stores">
+        <SBanner tone="critical" heading="Couldn’t load the stores">
           <p>{error}</p>
-        </Banner>
+        </SBanner>
       )}
-      <div className="ao-table-card">
-        <Card padding="0">
-          <div className="ao-filter">
-            <div className="ao-filter__tabs" role="group" aria-label="Backfill">
-              {FILTERS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={backfilled === value}
-                  className={`ao-filter__tab ${backfilled === value ? "ao-filter__tab--active" : ""}`}
-                  onClick={() => {
-                    setBackfilled(value);
-                    setPage(1);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="ao-filter__right">
-              <div className="ao-filter__search">
-                <TextField
-                  label="Search stores"
-                  labelHidden
-                  prefix={<Icon source={SearchIcon} tone="subdued" />}
-                  placeholder="Search stores"
-                  value={search}
-                  onChange={setSearch}
-                  maxLength={200}
-                  autoComplete="off"
-                  clearButton
-                  onClearButtonClick={() => setSearch("")}
-                />
-              </div>
+      <div className="ao-card ao-table-card">
+        <div className="ao-filter">
+          <div className="ao-filter__tabs" role="group" aria-label="Backfill">
+            {FILTERS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={backfilled === value}
+                className={`ao-filter__tab ${backfilled === value ? "ao-filter__tab--active" : ""}`}
+                onClick={() => {
+                  setBackfilled(value);
+                  setPage(1);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="ao-filter__right">
+            <div className="ao-filter__search">
+              <TextField
+                type="search"
+                label="Search stores"
+                labelHidden
+                placeholder="Search stores"
+                value={search}
+                onValueChange={setSearch}
+                maxLength={200}
+                autoComplete="off"
+              />
             </div>
           </div>
-          <div className="ao-table-body">
-            <IndexTable
-              resourceName={{ singular: "store", plural: "stores" }}
-              itemCount={rows.length}
-              loading={loading}
-              selectable={false}
-              headings={[
-                { title: "Store" },
-                { title: "Backfilled" },
-                { title: "Orders imported", alignment: "end" },
-                { title: "Latest backfill" },
-                { title: "Actions" },
-              ]}
-              emptyState={
-                <EmptySearchResult
-                  title="No stores found"
-                  description="Try changing the filters or search term"
-                  withIllustration
-                />
-              }
-            >
-              {rows.map((store, index) => (
+        </div>
+        <div
+          className={`ao-table-body ${loading ? "ao-table-body--loading" : ""}`}
+        >
+          <STable loading={loading}>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Store</STableHeader>
+              <STableHeader listSlot="labeled">Backfilled</STableHeader>
+              <STableHeader listSlot="labeled" format="numeric">
+                Orders imported
+              </STableHeader>
+              <STableHeader listSlot="labeled">Latest backfill</STableHeader>
+              <STableHeader listSlot="labeled">Actions</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {rows.map((store) => (
                 <StoreRow
                   key={store.id}
                   store={store}
-                  index={index}
                   enabled={data?.enabled ?? false}
                   onStart={() => {
                     setAsking(store);
@@ -204,17 +193,18 @@ export default function StoresTab() {
                   }}
                 />
               ))}
-            </IndexTable>
-          </div>
-          <TableFooter
-            page={page}
-            pageSize={PAGE_SIZE}
-            shown={rows.length}
-            total={data?.total ?? 0}
-            noun="stores"
-            onPage={setPage}
-          />
-        </Card>
+            </STableBody>
+          </STable>
+          {!loading && rows.length === 0 && <NoRows title="No stores found" />}
+        </div>
+        <TableFooter
+          page={page}
+          pageSize={PAGE_SIZE}
+          shown={rows.length}
+          total={data?.total ?? 0}
+          noun="stores"
+          onPage={setPage}
+        />
       </div>
       {asking && (
         <StartDialog
@@ -242,12 +232,10 @@ function partialNote(job: BackfillJob): string | null {
 
 function StoreRow({
   store,
-  index,
   enabled,
   onStart,
 }: {
   store: BackfillStore;
-  index: number;
   enabled: boolean;
   onStart: () => void;
 }) {
@@ -256,23 +244,19 @@ function StoreRow({
   const partial = completed && partialNote(completed);
   const step = latest && stepNote(latest);
   return (
-    <IndexTable.Row id={store.id} position={index}>
-      <IndexTable.Cell>
-        <Text as="p" fontWeight="semibold">
-          {storeLabel(store)}
-        </Text>
-        <InlineStack gap="150" blockAlign="center" wrap={false}>
-          <Text as="span" tone="subdued" variant="bodySm">
-            {store.domain}
-          </Text>
+    <STableRow>
+      <STableCell>
+        <SText fontWeight="semibold">{storeLabel(store)}</SText>
+        <div className="flex items-center gap-1.5">
+          <SText color="subdued">{store.domain}</SText>
           <CopyButton value={store.domain} label="domain" />
-        </InlineStack>
-      </IndexTable.Cell>
-      <IndexTable.Cell>
+        </div>
+      </STableCell>
+      <STableCell>
         <div className="ao-status">
-          <Badge tone={completed ? "success" : undefined}>
+          <SBadge tone={completed ? "success" : undefined}>
             {completed ? "Yes" : "No"}
-          </Badge>
+          </SBadge>
           {completed && (
             <p className="ao-status__note">
               {formatDate(completed.finished_at)}
@@ -280,30 +264,28 @@ function StoreRow({
             </p>
           )}
         </div>
-      </IndexTable.Cell>
-      <IndexTable.Cell>
-        <Text as="p" alignment="end" numeric>
-          {completed ? completed.orders_imported.toLocaleString() : "—"}
-        </Text>
-      </IndexTable.Cell>
-      <IndexTable.Cell>
+      </STableCell>
+      <STableCell>
+        {completed ? completed.orders_imported.toLocaleString() : "—"}
+      </STableCell>
+      <STableCell>
         {latest ? (
           <div className="ao-status">
-            <Badge tone={BACKFILL_STATUS[latest.status].tone}>
+            <SBadge tone={BACKFILL_STATUS[latest.status].tone}>
               {BACKFILL_STATUS[latest.status].label}
-            </Badge>
+            </SBadge>
             {step && <p className="ao-status__note">{step}</p>}
           </div>
         ) : (
           "—"
         )}
-      </IndexTable.Cell>
-      <IndexTable.Cell>
-        <Button size="slim" disabled={!enabled || active} onClick={onStart}>
+      </STableCell>
+      <STableCell>
+        <SButton disabled={!enabled || active} onClick={onStart}>
           {completed ? "Run again" : "Start backfill"}
-        </Button>
-      </IndexTable.Cell>
-    </IndexTable.Row>
+        </SButton>
+      </STableCell>
+    </STableRow>
   );
 }
 
@@ -366,22 +348,19 @@ function StartDialog({
         },
       ]}
     >
-      <Modal.Section>
-        <BlockStack gap="300">
-          {error && (
-            <Banner tone="critical" title="Nothing was started">
-              <p>{error}</p>
-            </Banner>
-          )}
-          <AccessWarning access={access} stores={[]} total={1} />
-          <Text as="p">
-            All orders Shopify lets us read are copied, customer details
-            included.
-            {store.completed &&
-              " Orders we already have are updated, not duplicated."}
-          </Text>
-        </BlockStack>
-      </Modal.Section>
+      <div className="flex flex-col gap-3">
+        {error && (
+          <SBanner tone="critical" heading="Nothing was started">
+            <p>{error}</p>
+          </SBanner>
+        )}
+        <AccessWarning access={access} stores={[]} total={1} />
+        <SParagraph>
+          All orders Shopify lets us read are copied, customer details included.
+          {store.completed &&
+            " Orders we already have are updated, not duplicated."}
+        </SParagraph>
+      </div>
     </Modal>
   );
 }

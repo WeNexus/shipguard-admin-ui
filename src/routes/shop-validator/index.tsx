@@ -1,21 +1,23 @@
-import {
-  Badge,
-  Banner,
-  BlockStack,
-  Box,
-  Card,
-  IndexTable,
-  InlineStack,
-  Page,
-  Select,
-  Text,
-  TextField,
-} from "@shopify/polaris";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import TopBarContent, {
-  TopBarTitle,
-} from "../../components/layout/topbar-content";
+import {
+  Page,
+  Pagination,
+  SBadge,
+  SBanner,
+  SLink,
+  SParagraph,
+  SSection,
+  STable,
+  STableBody,
+  STableCell,
+  STableHeader,
+  STableHeaderRow,
+  STableRow,
+  SText,
+  Select,
+  TextField,
+} from "../../components/ui";
 import { apiFetch } from "../../lib/api-client";
 import {
   errorText,
@@ -100,108 +102,113 @@ export default function ShopValidator() {
   const pagination = list?.pagination;
 
   return (
-    <Page fullWidth>
-      <TopBarContent heading={<TopBarTitle>Shop validator</TopBarTitle>} />
-      <BlockStack gap="400">
-        <InlineStack gap="300" blockAlign="end">
-          <Box minWidth="20rem">
-            <TextField
-              label="Search"
-              placeholder="Name, domain or email"
-              value={search}
-              onChange={setSearch}
-              clearButton
-              onClearButtonClick={() => setSearch("")}
-              autoComplete="off"
-            />
-          </Box>
-          <Box minWidth="20rem">
-            <Select
-              label="Show"
-              options={FILTER_OPTIONS}
-              value={filter}
-              onChange={(value) => update({ filter: value })}
-            />
-          </Box>
-        </InlineStack>
+    <Page
+      title="Shop validator"
+      back={{ label: "Dashboard", href: "/" }}
+      fullWidth
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-80 max-w-full">
+          <TextField
+            type="search"
+            label="Search"
+            placeholder="Name, domain or email"
+            value={search}
+            onValueChange={setSearch}
+            autoComplete="off"
+          />
+        </div>
+        <div className="w-80 max-w-full">
+          <Select
+            label="Show"
+            options={FILTER_OPTIONS}
+            value={filter}
+            onValueChange={(value) => update({ filter: value })}
+          />
+        </div>
+      </div>
 
-        {error && <Banner tone="critical">{error}</Banner>}
+      {error && <SBanner tone="critical">{error}</SBanner>}
 
-        <Card padding="0">
-          <IndexTable
-            resourceName={{ singular: "store", plural: "stores" }}
-            itemCount={rows.length}
-            loading={loading}
-            selectable={false}
-            headings={[
-              { title: "Store" },
-              { title: "DB status" },
-              { title: "Session" },
-              { title: "Installed" },
-              { title: "Uninstalled" },
-            ]}
-            emptyState={
-              <div className="py-10 text-center">
-                <Text as="p" tone="subdued">
-                  {loading ? "Loading stores…" : "No stores to show."}
-                </Text>
-              </div>
-            }
-            pagination={{
-              hasPrevious: !loading && !!pagination?.hasPrevPage,
-              hasNext: !loading && !!pagination?.hasNextPage,
-              onPrevious: () => update({ page: String(page - 1) }),
-              onNext: () => update({ page: String(page + 1) }),
-              label: pagination
-                ? `Page ${pagination.page} of ${Math.max(1, pagination.totalPages)} · ${pagination.totalCount} stores`
-                : undefined,
-            }}
-          >
-            {rows.map((shop, index) => (
-              <IndexTable.Row
-                id={shop.id}
-                key={shop.id}
-                position={index}
-                onClick={() =>
-                  navigate(`/shop-validator/${shop.id}`, {
-                    state: { listSearch: location.search },
-                  })
-                }
-              >
-                <IndexTable.Cell>
-                  <Text as="p" fontWeight="semibold">
-                    {shop.name ?? shop.domain}
-                  </Text>
-                  <Text as="p" tone="subdued" variant="bodySm">
-                    {shop.domain}
-                  </Text>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <InlineStack gap="200">
-                    <Badge tone={STATUS[shop.appStatus].tone}>
-                      {STATUS[shop.appStatus].label}
-                    </Badge>
-                    {shop.suspicious && (
-                      <Badge tone="attention">Suspicious</Badge>
-                    )}
-                  </InlineStack>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  <Badge tone={SESSION[shop.session].tone}>
-                    {SESSION[shop.session].label}
-                  </Badge>
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  {formatDateTime(shop.installedAt)}
-                </IndexTable.Cell>
-                <IndexTable.Cell>
-                  {formatDateTime(shop.uninstalledAt)}
-                </IndexTable.Cell>
-              </IndexTable.Row>
-            ))}
-          </IndexTable>
-        </Card>
-      </BlockStack>
+      <SSection padding="none">
+        {/* min-h while loading: s-table centres its spinner on itself, so an empty table would
+            draw it on top of the column headers. */}
+        <div className={loading ? "min-h-60" : undefined}>
+          <STable loading={loading}>
+            <STableHeaderRow>
+              <STableHeader listSlot="primary">Store</STableHeader>
+              <STableHeader listSlot="inline">DB status</STableHeader>
+              <STableHeader listSlot="labeled">Session</STableHeader>
+              <STableHeader listSlot="labeled">Installed</STableHeader>
+              <STableHeader listSlot="labeled">Uninstalled</STableHeader>
+            </STableHeaderRow>
+            <STableBody>
+              {rows.map((shop) => {
+                // The row passes its click on to this link, which keyboard users tab to.
+                const linkId = `shop-${shop.id}`;
+                return (
+                  <STableRow key={shop.id} clickDelegate={linkId}>
+                    <STableCell>
+                      <SLink
+                        id={linkId}
+                        onClick={() =>
+                          navigate(`/shop-validator/${shop.id}`, {
+                            state: { listSearch: location.search },
+                          })
+                        }
+                      >
+                        <SText fontWeight="semibold">
+                          {shop.name ?? shop.domain}
+                        </SText>
+                      </SLink>
+                      <div>
+                        <SText color="subdued">{shop.domain}</SText>
+                      </div>
+                    </STableCell>
+                    <STableCell>
+                      <span className="inline-flex flex-wrap gap-2">
+                        <SBadge tone={STATUS[shop.appStatus].tone}>
+                          {STATUS[shop.appStatus].label}
+                        </SBadge>
+                        {shop.suspicious && (
+                          <SBadge tone="caution">Suspicious</SBadge>
+                        )}
+                      </span>
+                    </STableCell>
+                    <STableCell>
+                      <SBadge tone={SESSION[shop.session].tone}>
+                        {SESSION[shop.session].label}
+                      </SBadge>
+                    </STableCell>
+                    <STableCell>{formatDateTime(shop.installedAt)}</STableCell>
+                    <STableCell>
+                      {formatDateTime(shop.uninstalledAt)}
+                    </STableCell>
+                  </STableRow>
+                );
+              })}
+            </STableBody>
+          </STable>
+        </div>
+        {!loading && rows.length === 0 && (
+          <div className="flex justify-center py-10">
+            <SParagraph color="subdued">No stores to show.</SParagraph>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between pl-4">
+          <SText color="subdued">
+            {pagination ? `${pagination.totalCount} stores` : ""}
+          </SText>
+          <Pagination
+            page={pagination?.page ?? page}
+            totalPages={pagination?.totalPages ?? 1}
+            hasPrevious={!loading && !!pagination?.hasPrevPage}
+            hasNext={!loading && !!pagination?.hasNextPage}
+            onPrevious={() => update({ page: String(page - 1) })}
+            onNext={() => update({ page: String(page + 1) })}
+          />
+        </div>
+      </SSection>
     </Page>
   );
 }
