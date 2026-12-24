@@ -34,7 +34,7 @@ export function Page({
   children,
 }: PageProps) {
   return (
-    <div className={`p-4 md:p-6 ${fullWidth ? "" : "max-w-[1048px]"}`}>
+    <div className={`p-4 md:p-6 ${fullWidth ? "" : "mx-auto max-w-[1048px]"}`}>
       {title && (
         <TopBarContent
           heading={<TopBarHeading title={title} badge={badge} back={back} />}

@@ -31,7 +31,8 @@ export default function ActionCard({
 }: ActionCardProps) {
   return (
     <SSection>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* h-full: a grid row stretches the shorter card, and its content must stay centred in it. */}
+      <div className="flex h-full flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pui-control bg-brand-tint">
             <SIcon type={icon} />

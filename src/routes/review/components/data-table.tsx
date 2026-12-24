@@ -1,6 +1,8 @@
 import {
   Pagination,
   SButton,
+  SEmptyState,
+  SParagraph,
   SSection,
   STable,
   STableBody,
@@ -105,6 +107,13 @@ export function ReviewStatisticsData({
           ))}
         </STableBody>
       </STable>
+      {reviewData?.data.length === 0 && (
+        <SEmptyState heading="No reviews yet">
+          <SParagraph slot="subheading">
+            Stores that have seen the review banner will show here
+          </SParagraph>
+        </SEmptyState>
+      )}
       <Pagination
         page={currentPage}
         totalPages={reviewData?.totalPage}
