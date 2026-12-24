@@ -131,6 +131,21 @@ export interface BackfillPage {
   enabled: boolean;
 }
 
+/** An installed store. */
+export interface BackfillStore extends OrderStore {
+  /** The completed backfill that brought in the most; null = never backfilled. */
+  completed: BackfillJob | null;
+  latest: BackfillJob | null;
+}
+
+export interface BackfillStorePage {
+  items: BackfillStore[];
+  total: number;
+  page: number;
+  limit: number;
+  enabled: boolean;
+}
+
 /** Store ids: limited to the last 60 days, or not answered by Shopify. */
 export interface AccessCheck {
   limited: string[];

@@ -6,11 +6,13 @@ import "./all-orders.css";
 import BackfillTab from "./backfill-tab";
 import OrderDetailPage from "./order-detail";
 import OrdersTab from "./orders-tab";
+import StoresTab from "./stores-tab";
 import type { StatusCounts } from "./type";
 
 const TABS = [
   { id: "orders", content: "Orders" },
   { id: "backfill", content: "Backfill" },
+  { id: "stores", content: "Stores" },
 ];
 const STATS = [
   { label: "Total orders", status: null, look: "info" },
@@ -61,24 +63,26 @@ export default function AllOrders() {
       />
     );
 
-  const backfill = params.get("tab") === "backfill";
+  const selected = Math.max(
+    0,
+    TABS.findIndex(({ id }) => id === params.get("tab")),
+  );
+  const tab = TABS[selected].id;
   return (
     <div className="ao-page">
       <BlockStack gap="400">
         <Stats />
         <Tabs
           tabs={TABS}
-          selected={backfill ? 1 : 0}
+          selected={selected}
           // Each tab has its own filters, so none carry over.
           onSelect={(index) =>
-            setParams(index === 1 ? { tab: "backfill" } : {})
+            setParams(index === 0 ? {} : { tab: TABS[index].id })
           }
         />
-        {backfill ? (
-          <BackfillTab params={params} update={update} />
-        ) : (
-          <OrdersTab params={params} update={update} />
-        )}
+        {tab === "orders" && <OrdersTab params={params} update={update} />}
+        {tab === "backfill" && <BackfillTab params={params} update={update} />}
+        {tab === "stores" && <StoresTab />}
       </BlockStack>
     </div>
   );
