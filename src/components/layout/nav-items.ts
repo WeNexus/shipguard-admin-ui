@@ -9,6 +9,7 @@ export const NAV_GROUPS: INavGroup[] = [
     items: [
       { name: "Subscribers", url: "/subscribers", icon: "package" },
       { name: "Orders", url: "/orders", icon: "order" },
+      { name: "All Orders", url: "/all-orders", icon: "order" },
       {
         name: "Order Tracking",
         url: "/order-tracking",

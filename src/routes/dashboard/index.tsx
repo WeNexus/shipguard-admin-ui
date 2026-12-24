@@ -53,6 +53,13 @@ const Dashboard = () => {
           onClick={() => navigate("/app-visitors")}
         />
         <ActionCard
+          icon="store"
+          title="Shop validator"
+          hint="A store shows as installed but may be gone? Check its session, ask Shopify if the app is still installed, and correct its status."
+          label="Validate stores"
+          onClick={() => navigate("/shop-validator")}
+        />
+        <ActionCard
           icon="code"
           title="GraphQL runner"
           badge="Only for dev"

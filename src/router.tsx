@@ -3,6 +3,7 @@ import Layout from "./components/layout";
 import Login from "./auth/login";
 import Dashboard from "./routes/dashboard";
 import Orders from "./routes/orders";
+import AllOrders from "./routes/all-orders";
 import OrderTracking from "./routes/order-tracking";
 import Subscribers from "./routes/subscribers";
 import Subscriber from "./routes/subscriber";
@@ -20,6 +21,8 @@ import SenderStatsPage from "./routes/notification-settings/stats";
 import AppVisitors from "./routes/app-visitors";
 import AppVisitorPerson from "./routes/app-visitors/person-detail";
 import AppVisitorStore from "./routes/app-visitors/store-detail";
+import ShopValidator from "./routes/shop-validator";
+import ShopValidatorDetail from "./routes/shop-validator/detail";
 
 export const router = createHashRouter([
   { path: "login", element: <Login /> },
@@ -29,6 +32,7 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Dashboard /> },
       { path: "orders", element: <Orders /> },
+      { path: "all-orders", element: <AllOrders /> },
       { path: "order-tracking", element: <OrderTracking /> },
       { path: "subscribers", element: <Subscribers /> },
       // The param is the store DOMAIN (list rows link with `to={store.domain}`), named honestly.
@@ -50,6 +54,9 @@ export const router = createHashRouter([
       { path: "app-visitors", element: <AppVisitors /> },
       { path: "app-visitors/person/:appUserId", element: <AppVisitorPerson /> },
       { path: "app-visitors/store/:domain", element: <AppVisitorStore /> },
+      // No sidebar entry: reached from the dashboard's "Shop validator" card.
+      { path: "shop-validator", element: <ShopValidator /> },
+      { path: "shop-validator/:storeId", element: <ShopValidatorDetail /> },
     ],
   },
   { path: "*", element: <>Page Not Found!</> },
