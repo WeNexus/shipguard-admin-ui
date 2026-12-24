@@ -1,5 +1,5 @@
 import { Text } from "@shopify/polaris";
-import { CodeIcon, ConnectIcon, EmailIcon, PersonIcon, SettingsIcon } from "@shopify/polaris-icons";
+import { CodeIcon, ConnectIcon, EmailIcon, PersonIcon, SettingsIcon, StoreIcon } from "@shopify/polaris-icons";
 import { useNavigate } from "react-router";
 import ActionCard from "../../components/common/action-card";
 
@@ -52,6 +52,13 @@ const Dashboard = () => {
           hint="See who opened ShipGuard and review their visit and activity history."
           label="View visitors"
           onClick={() => navigate("/app-visitors")}
+        />
+        <ActionCard
+          icon={StoreIcon}
+          title="Shop validator"
+          hint="A store shows as installed but may be gone? Check its session, ask Shopify if the app is still installed, and correct its status."
+          label="Validate stores"
+          onClick={() => navigate("/shop-validator")}
         />
         <ActionCard
           icon={CodeIcon}

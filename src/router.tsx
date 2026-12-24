@@ -21,6 +21,8 @@ import SenderStatsPage from "./routes/notification-settings/stats";
 import AppVisitors from "./routes/app-visitors";
 import AppVisitorPerson from "./routes/app-visitors/person-detail";
 import AppVisitorStore from "./routes/app-visitors/store-detail";
+import ShopValidator from "./routes/shop-validator";
+import ShopValidatorDetail from "./routes/shop-validator/detail";
 
 export const router = createHashRouter([
   { path: "login", element: <Login /> },
@@ -52,6 +54,9 @@ export const router = createHashRouter([
       { path: "app-visitors", element: <AppVisitors /> },
       { path: "app-visitors/person/:appUserId", element: <AppVisitorPerson /> },
       { path: "app-visitors/store/:domain", element: <AppVisitorStore /> },
+      // No sidebar entry: reached from the dashboard's "Shop validator" card.
+      { path: "shop-validator", element: <ShopValidator /> },
+      { path: "shop-validator/:storeId", element: <ShopValidatorDetail /> },
     ],
   },
   { path: "*", element: <>Page Not Found!</> },
