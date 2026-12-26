@@ -27,6 +27,8 @@ import {
 } from "./labels";
 import ParcelPanel from "./parcel-panel";
 import ParcelsTable from "./parcels-table";
+import StoresTab from "./stores-tab";
+import TrackingTabs from "./tracking-tabs";
 import type {
   ParcelPage,
   TrackerView,
@@ -64,13 +66,19 @@ function CountCardText({
   );
 }
 
+/** Two tabs: the tracked parcels, and the installed stores where tracking is switched on. */
+export default function OrderTracking() {
+  const [params] = useSearchParams();
+  return params.get("tab") === "stores" ? <StoresTab /> : <ParcelsTab />;
+}
+
 /**
  * Order Tracking (beta): every parcel the tracking engine follows for the partner stores in the
  * secret beta. Built for people who are not developers too, so codes are shown in words (see
  * labels.ts). Every filter, the sort, the page and the open parcel live in the URL, so a link
  * pasted into chat opens exactly the same view.
  */
-export default function OrderTracking() {
+function ParcelsTab() {
   const [params, setParams] = useSearchParams();
   const storeId = params.get("store") ?? "";
   const view = (params.get("view") as TrackerView | null) ?? null;
@@ -260,6 +268,7 @@ export default function OrderTracking() {
   return (
     <>
       <Page fullWidth>
+        <TrackingTabs selected="parcels" />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-80 max-w-full">
