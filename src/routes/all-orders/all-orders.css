@@ -292,6 +292,25 @@
   cursor: pointer;
 }
 
+/* Store detail */
+.ao-stats--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+}
+.ao-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--color-pui-border);
+  border-radius: var(--radius-pui-control);
+}
+.ao-history__error {
+  margin: 0;
+  color: var(--color-pui-text-critical);
+  overflow-wrap: anywhere;
+}
+
 /* Order detail */
 .ao-detail__top {
   display: grid;

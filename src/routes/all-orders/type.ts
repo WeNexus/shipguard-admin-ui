@@ -146,6 +146,24 @@ export interface BackfillStorePage {
   enabled: boolean;
 }
 
+/** `admin/all-orders/backfill-stores/:storeId`. */
+export interface BackfillStoreDetail {
+  store: OrderStore;
+  shopify: {
+    /** Null when Shopify gave no answer, see `error`. */
+    orders: number | null;
+    /** False: only the last 60 days can be imported. Null when Shopify gave no answer. */
+    allOrders: boolean | null;
+    /** A backfill fails while any of these is not granted. */
+    missingScopes: string[];
+    error: string | null;
+  };
+  /** Null when counting took too long. */
+  savedOrders: number | null;
+  /** The latest ten, newest first. */
+  history: BackfillJob[];
+}
+
 /** Store ids: limited to the last 60 days, or not answered by Shopify. */
 export interface AccessCheck {
   limited: string[];

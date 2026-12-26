@@ -27,6 +27,7 @@ import {
   storeLabel,
 } from "./labels";
 import { CopyButton, NoRows, TableFooter } from "./parts";
+import StoreDetailDialog from "./store-detail";
 import type {
   BackfillJob,
   BackfillStore,
@@ -54,7 +55,13 @@ export default function StoresTab() {
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [asking, setAsking] = useState<BackfillStore | null>(null);
+  const [viewing, setViewing] = useState<BackfillStore | null>(null);
   const { access, check } = useAccessCheck();
+
+  const ask = (store: BackfillStore) => {
+    setAsking(store);
+    void check([store.id], undefined);
+  };
 
   useEffect(() => {
     if (search.trim() === query) return;
@@ -187,10 +194,8 @@ export default function StoresTab() {
                   key={store.id}
                   store={store}
                   enabled={data?.enabled ?? false}
-                  onStart={() => {
-                    setAsking(store);
-                    void check([store.id], undefined);
-                  }}
+                  onStart={() => ask(store)}
+                  onDetails={() => setViewing(store)}
                 />
               ))}
             </STableBody>
@@ -206,6 +211,17 @@ export default function StoresTab() {
           onPage={setPage}
         />
       </div>
+      {viewing && (
+        <StoreDetailDialog
+          store={viewing}
+          enabled={data?.enabled ?? false}
+          onClose={() => setViewing(null)}
+          onStart={() => {
+            setViewing(null);
+            ask(viewing);
+          }}
+        />
+      )}
       {asking && (
         <StartDialog
           store={asking}
@@ -234,10 +250,12 @@ function StoreRow({
   store,
   enabled,
   onStart,
+  onDetails,
 }: {
   store: BackfillStore;
   enabled: boolean;
   onStart: () => void;
+  onDetails: () => void;
 }) {
   const { completed, latest } = store;
   const active = latest !== null && isActive(latest);
@@ -281,9 +299,12 @@ function StoreRow({
         )}
       </STableCell>
       <STableCell>
-        <SButton disabled={!enabled || active} onClick={onStart}>
-          {completed ? "Run again" : "Start backfill"}
-        </SButton>
+        <div className="flex items-center gap-2">
+          <SButton disabled={!enabled || active} onClick={onStart}>
+            {completed ? "Run again" : "Start backfill"}
+          </SButton>
+          <SButton onClick={onDetails}>Details</SButton>
+        </div>
       </STableCell>
     </STableRow>
   );
