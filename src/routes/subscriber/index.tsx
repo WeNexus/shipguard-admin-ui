@@ -1,21 +1,61 @@
-import { Page, SLink, SSection, SText } from "../../components/ui";
+import { Page, SBadge, SIcon } from "../../components/ui";
 import SubscriberOrderList from "../orders/subscriber-order-list";
+import { STATUS } from "../shop-validator/labels";
 import SubscriberDetailsCart from "./subscriber-details-card";
-import AppControlCard from "./app-control-card";
+import AppControls from "./app-controls";
+import AppControlCard from "./app-controls/app-control-card";
 import WidgetSettings from "./widget-settings";
 import AppSubscription from "./app-subscription";
 import Product from "./product";
-import SubscriberTabSelect, {
-  type SubscriberTabId,
-} from "./subscriber-tab-select";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { apiFetch } from "../../lib/api-client";
 import type { IPackagePackageProtection, ProtectionOrderList } from "./type";
 import useDebounce from "../../hooks/debounce";
 
+/**
+ * The id is the `?tab=` value, so a section can be linked to and survives a refresh. The first one
+ * opens when there is no `?tab=`.
+ */
+const TABS = [
+  { id: "orders", content: "Orders" },
+  { id: "widget-settings", content: "Widget settings" },
+  { id: "billing", content: "Billing" },
+  { id: "product", content: "Product" },
+  { id: "controls", content: "Controls" },
+];
+
+/**
+ * Underlined row, the same look as the merchant app's Requests tabs. Not the pill `Tabs`: sections
+ * have pill tabs of their own, and two pill rows would read as one level.
+ */
+const StoreTabs = ({ selectedTab }: { selectedTab: string }) => (
+  <nav
+    aria-label="Store sections"
+    className="flex flex-wrap gap-1 border-b border-pui-border"
+  >
+    {TABS.map((tab, index) => (
+      <Link
+        key={tab.id}
+        to={{ search: index === 0 ? "" : `?tab=${tab.id}` }}
+        replace
+        aria-current={tab.id === selectedTab ? "page" : undefined}
+        className={`-mb-px inline-flex items-center border-b-[3px] px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pui-focus ${
+          tab.id === selectedTab
+            ? "border-pui-text text-pui-text"
+            : "border-transparent text-pui-text-subdued hover:text-pui-text"
+        }`}
+      >
+        {tab.content}
+      </Link>
+    ))}
+  </nav>
+);
+
 const Subscriber = () => {
-  const [selectedTab, setSelectedTab] = useState<SubscriberTabId>("order");
+  const [params] = useSearchParams();
+  const selectedTab = (TABS.find((t) => t.id === params.get("tab")) ?? TABS[0])
+    .id;
   // The route param is the store DOMAIN, not an id. It was named `storeId` here and in the old API,
   // which is why the backend endpoint was renamed to `?domain=` (Phase 14) — see the note below.
   const { domain } = useParams<{ domain: string }>();
@@ -63,6 +103,8 @@ const Subscriber = () => {
     setPage(1);
   }, [filters, searchTerm]);
 
+  const status = STATUS[store?.appStatus as keyof typeof STATUS];
+
   return (
     <Page
       // From `store`, not `orders[0]`: a store with zero orders — or any active filter/search
@@ -71,53 +113,55 @@ const Subscriber = () => {
       title={store?.name ?? "Subscriber Details"}
       back={{ label: "Subscribers", href: "/subscribers" }}
       fullWidth
+      badge={status && <SBadge tone={status.tone}>{status.label}</SBadge>}
       actions={
-        <SubscriberTabSelect
-          selectedTab={selectedTab}
-          onSelect={setSelectedTab}
-        />
+        <a
+          href={`https://${domain}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={domain}
+          aria-label={`Visit ${domain} (opens in a new tab)`}
+          className="block max-w-32 truncate rounded-sm text-xs text-pui-text-subdued underline decoration-pui-border underline-offset-2 hover:text-pui-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pui-focus sm:max-w-72"
+        >
+          {/* On a phone the domain would push the store name out of the top bar. */}
+          <span className="sm:hidden" aria-hidden="true">
+            <SIcon type="external" />
+          </span>
+          <span className="hidden sm:inline">{domain}</span>
+        </a>
       }
     >
-      <SText>
-        Store domain:{" "}
-        <SLink href={`https://${domain}`} target="_blank">
-          {domain}
-        </SLink>
-      </SText>
+      <StoreTabs selectedTab={selectedTab} />
 
-      {selectedTab === "widget-settings" ? (
+      {selectedTab === "controls" ? (
+        <AppControls
+          domain={domain}
+          loading={loading}
+          packageProtection={packageProtection}
+          store={store}
+          setReFetch={setReFetch}
+        />
+      ) : selectedTab === "widget-settings" ? (
         <WidgetSettings domain={domain} />
-      ) : selectedTab === "app-subscription" ? (
+      ) : selectedTab === "billing" ? (
         <AppSubscription domain={domain} />
       ) : selectedTab === "product" ? (
         <Product domain={domain} />
-      ) : selectedTab !== "order" ? (
-        <SSection>
-          <div className="p-6 text-center">
-            <SText color="subdued" fontSize="large" fontWeight="semibold">
-              Coming Soon
-            </SText>
-          </div>
-        </SSection>
       ) : (
         <>
-          <div className="grid gird-cols-2 md:grid-cols-6 lg:grid-cols-11 xl:grid-cols-7 gap-4 ">
-            <div className="col-span-1 md:col-span-6 lg:col-span-7 xl:col-span-5">
-              <SubscriberDetailsCart
-                stats={stats}
-                moneyFormat={
-                  orders[0]?.Store.currencyCode ?? store?.currencyCode ?? ""
-                }
-              />
-            </div>
-            <div className="col-span-1 md:col-span-6 lg:col-span-4 xl:col-span-2">
-              <AppControlCard
-                packageProtection={packageProtection}
-                setReFetch={setReFetch}
-                store={store}
-              />
-            </div>
-          </div>
+          <AppControlCard
+            domain={domain}
+            loading={loading}
+            packageProtection={packageProtection}
+            store={store}
+            setReFetch={setReFetch}
+          />
+          <SubscriberDetailsCart
+            stats={stats}
+            moneyFormat={
+              orders[0]?.Store.currencyCode ?? store?.currencyCode ?? ""
+            }
+          />
           <SubscriberOrderList
             orders={orders}
             pagination={pagination}

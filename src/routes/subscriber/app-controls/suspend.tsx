@@ -6,12 +6,22 @@ import {
   SText,
   TextField,
 } from "../../../components/ui";
-import SwitchWithLoading from "../../../components/common/switch-with-loading";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { DEFAULT_SUSPEND_REASON } from "../../../config";
 import { blockStore, unblockStore } from "../../../lib/store-control";
+import { ControlRow } from "./control-row";
+import ControlSwitch, { ClassicLook } from "./control-switch";
 
-const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
+const Suspend = ({
+  store,
+  loading,
+  setReFetch,
+}: {
+  store: any;
+  loading: boolean;
+  setReFetch: any;
+}) => {
+  const classic = useContext(ClassicLook);
   const [suspendLoading, setSuspendLoading] = useState(false);
   // LOCAL UI STATE (so we don't depend only on props)
   const [localAppStatus, setLocalAppStatus] = useState<string | undefined>(
@@ -63,6 +73,7 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
 
     if (isBlocked) {
       // Already blocked -> unsuspend directly
+      setActionError(null);
       setSuspendLoading(true);
       unblockStore({ storeId: store.id })
         .then(() => {
@@ -154,23 +165,37 @@ const Suspend = ({ store, setReFetch }: { store: any; setReFetch: any }) => {
   };
 
   return (
-    <div className="flex flex-col my-3">
-      <div className="flex justify-between items-center gap-2">
-        <SText>Suspend</SText>
-        {store && (
-          <SwitchWithLoading
-            switchOn={isBlocked}
-            handleSwitch={handleSuspendToggle}
-            isLoading={suspendLoading}
-          />
-        )}
-      </div>
-
-      {actionError && (
-        <div className="mt-1">
-          <SParagraph tone="critical">{actionError}</SParagraph>
-        </div>
-      )}
+    <div>
+      <ControlRow
+        label="Suspend store"
+        classicLabel="Suspend"
+        description={
+          isBlocked
+            ? "This store is suspended. The merchant sees your reason and can't use the app."
+            : "Stops the merchant from using the app and shows them your reason. You can undo this."
+        }
+        error={actionError}
+        loading={loading}
+        control={
+          classic ? (
+            <ControlSwitch
+              on={isBlocked}
+              onToggle={handleSuspendToggle}
+              busy={suspendLoading || loading}
+              label="Suspend"
+            />
+          ) : (
+            <SButton
+              disabled={loading}
+              tone={isBlocked ? undefined : "critical"}
+              onClick={handleSuspendToggle}
+              loading={suspendLoading}
+            >
+              {isBlocked ? "Lift suspension" : "Suspend store"}
+            </SButton>
+          )
+        }
+      />
 
       {isBlocked && suspendReasonDisplay && (
         <div className="mt-2 flex flex-wrap gap-2">

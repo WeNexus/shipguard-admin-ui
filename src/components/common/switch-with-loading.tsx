@@ -2,6 +2,8 @@ interface SwitchWithLoadingProps {
   switchOn: boolean;
   handleSwitch?: () => void;
   isLoading?: boolean;
+  /** Name for screen readers; the visible text sits outside the button. */
+  label?: string;
 }
 
 /** Drawn to match `s-switch`, which has no loading state. */
@@ -9,11 +11,13 @@ const SwitchWithLoading = ({
   switchOn,
   handleSwitch = () => {},
   isLoading = false,
+  label,
 }: SwitchWithLoadingProps) => {
   return (
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={switchOn}
       aria-busy={isLoading}
       onClick={handleSwitch}

@@ -1,16 +1,14 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   ChoiceList,
   SButton,
   SDivider,
-  SHeading,
   SParagraph,
   Select,
 } from "../../../components/ui";
-import type { IPackagePackageProtection } from "../type";
 import { apiFetch } from "../../../lib/api-client";
-
-const MIN_SKELETON_MS = 400;
+import { ClassicLook } from "./control-switch";
+import Pending from "./pending";
 
 type StoreSubscriptionType = "Free" | "Monthly" | "Usage" | "PayAsYouGoOnly";
 
@@ -26,17 +24,19 @@ type SubscriptionState = {
   globalShowFounder: boolean;
 };
 
+/**
+ * Every field and message has its space from the first paint, so nothing moves when the data
+ * arrives, when the pricing group changes, or after a save.
+ */
 const Subscription = ({
-  packageProtection,
-  store,
+  domain,
   setReFetch,
 }: {
-  packageProtection: IPackagePackageProtection;
-  store: any;
+  /** From the URL, so this loads alongside the store instead of after it. */
+  domain?: string;
   setReFetch?: any;
 }) => {
-  const storeId = packageProtection?.storeId ?? store?.id;
-
+  const classic = useContext(ClassicLook);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,12 +53,11 @@ const Subscription = ({
     const controller = new AbortController();
 
     const load = async () => {
-      const startedAt = Date.now();
       try {
         setLoading(true);
         setLoadError(null);
         const json = await apiFetch("admin/subscribers/subscription", {
-          query: { shop: store?.domain },
+          query: { shop: domain },
           signal: controller.signal,
         });
 
@@ -86,23 +85,13 @@ const Subscription = ({
           setLoadError("Failed to load data");
         }
       } finally {
-        const elapsed = Date.now() - startedAt;
-        const remaining = MIN_SKELETON_MS - elapsed;
-        if (remaining > 0) {
-          setTimeout(() => {
-            if (!controller.signal.aborted) setLoading(false);
-          }, remaining);
-        } else {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     load();
     return () => controller.abort();
-    // Depend on the domain too — it is what the request is keyed on, so a store change with the
-    // same/absent storeId would otherwise never refetch.
-  }, [storeId, store?.domain]);
+  }, [domain]);
 
   const handlePricingGroupChange = (value: "Free" | "Paid") => {
     if (value === "Free") {
@@ -131,7 +120,7 @@ const Subscription = ({
       // undeclared extra property would come back as a confusing 400.
       const json = await apiFetch("admin/subscribers/subscription", {
         method: "POST",
-        query: { shop: store?.domain },
+        query: { shop: domain },
         body: {
           eligibleForFounder: state.eligibleForFounder,
           storeSubscriptionType: state.storeSubscriptionType,
@@ -157,133 +146,128 @@ const Subscription = ({
   };
 
   const isPaid = state.storeSubscriptionType !== "Free";
+  // Without data the fields stay empty and disabled: a default here would read as the real plan.
+  const noData = loading || !!loadError;
+  const emptyText = loading ? "Loading…" : "Not loaded";
+  const error = loadError ?? saveError;
 
   return (
-    <div className="mt-3">
-      <SHeading>Subscription</SHeading>
-
-      {loadError ? (
-        <div className="py-4">
-          <SParagraph tone="critical">
-            Failed to load data
-            {loadError && loadError !== "Failed to load data"
-              ? `: ${loadError}`
-              : ""}
-          </SParagraph>
+    // In the App Control card: side by side while it spans the card, stacked in its own column.
+    <div
+      className={
+        classic ? "grid @min-[48rem]:grid-cols-2 @min-[72rem]:grid-cols-1" : ""
+      }
+    >
+      <div className={classic ? "@min-[48rem]:pr-6 @min-[72rem]:pr-0" : ""}>
+        <div className="mb-2">
+          <SParagraph fontWeight="medium">Pricing Group</SParagraph>
         </div>
-      ) : (
-        <>
-          <div className="mt-3">
-            <div className="mb-2">
-              <SParagraph fontWeight="medium">Pricing Group</SParagraph>
-            </div>
-            {loading ? (
-              /* show skeleton while loading */
-              <div className="animate-pulse" aria-busy="true">
-                <div className="h-5 w-20 bg-pui-hover rounded-pui-control" />
-                <div className="mt-1 h-5 w-20 bg-pui-hover rounded-pui-control" />
-                <div className="mt-2 h-8 w-full bg-pui-hover rounded-pui-control" />
-              </div>
-            ) : (
-              <>
-                <ChoiceList
-                  label="Pricing Group"
-                  labelHidden
-                  name="pricing-group"
-                  choices={[
-                    { label: "Free", value: "Free" },
-                    { label: "Paid", value: "Paid" },
-                  ]}
-                  selected={[isPaid ? "Paid" : "Free"]}
-                  onValueChange={([value]) =>
-                    handlePricingGroupChange(value as "Free" | "Paid")
-                  }
-                />
+        <Pending loading={loading}>
+          <ChoiceList
+            label="Pricing Group"
+            labelHidden
+            name="pricing-group"
+            disabled={noData}
+            choices={[
+              { label: "Free", value: "Free" },
+              { label: "Paid", value: "Paid" },
+            ]}
+            selected={noData ? [] : [isPaid ? "Paid" : "Free"]}
+            onValueChange={([value]) =>
+              handlePricingGroupChange(value as "Free" | "Paid")
+            }
+          />
+        </Pending>
 
-                {isPaid && (
-                  <div className="mt-2">
-                    <Select
-                      label="Paid plan"
-                      labelHidden
-                      options={[
-                        { label: "Monthly (no usage fee)", value: "Monthly" },
-                        {
-                          label: "Usage (Monthly with usage fee)",
-                          value: "Usage",
-                        },
-                        {
-                          label: "Pas As You Go Only",
-                          value: "PayAsYouGoOnly",
-                        },
-                      ]}
-                      value={state.storeSubscriptionType}
-                      onValueChange={handlePaidPlanChange}
-                    />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="my-3">
-            <SDivider />
-          </div>
-
-          <div>
-            <div className="mb-2">
-              <SParagraph fontWeight="medium">Show Founder</SParagraph>
-            </div>
-            {loading ? (
-              <div className="animate-pulse h-8 w-full bg-pui-hover rounded-pui-control" />
-            ) : (
-              <Select
-                label="Show Founder"
-                labelHidden
-                options={[
-                  { label: "Show", value: "show" },
-                  { label: "Hide", value: "hide" },
-                ]}
-                value={state.eligibleForFounder ? "show" : "hide"}
-                onValueChange={handleFounderChange}
-              />
-            )}
-
-            {/* Without this, an admin who sets Hide while the global flag is ON sees the merchant
-                still getting the Founder plan and assumes this control is broken. The value above is
-                the STORED per-store flag; effective eligibility is `global OR per-store`. */}
-            {!loading && state.globalShowFounder && (
-              <div className="mt-2">
-                <SParagraph tone="caution">
-                  Global “Show Founder to merchant” is ON — every store sees the
-                  Founder plan regardless of this setting. Change it in
-                  Settings.
-                </SParagraph>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {saveError && (
-        <div className="mt-3">
-          <SParagraph tone="critical">{saveError}</SParagraph>
+        <div className="mt-2">
+          <Pending loading={loading} spinner="select">
+            <Select
+              label="Paid plan"
+              labelHidden
+              disabled={noData || !isPaid}
+              placeholder={noData ? emptyText : "Only for paid stores"}
+              options={[
+                { label: "Monthly (no usage fee)", value: "Monthly" },
+                {
+                  label: "Usage (Monthly with usage fee)",
+                  value: "Usage",
+                },
+                {
+                  label: "Pas As You Go Only",
+                  value: "PayAsYouGoOnly",
+                },
+              ]}
+              value={!noData && isPaid ? state.storeSubscriptionType : ""}
+              onValueChange={handlePaidPlanChange}
+            />
+          </Pending>
         </div>
-      )}
-      {saved && !saveError && (
-        <div className="mt-3">
-          <SParagraph tone="success">Saved.</SParagraph>
-        </div>
-      )}
-
-      <div className="flex justify-end mt-3">
-        <SButton
-          variant="primary"
-          loading={saving}
-          disabled={loading || !!loadError}
-          onClick={handleSave}
+      </div>
+      <div
+        className={
+          classic
+            ? "border-pui-border @min-[48rem]:border-l @min-[48rem]:pl-6 @min-[72rem]:border-l-0 @min-[72rem]:pl-0"
+            : ""
+        }
+      >
+        <div
+          className={`my-3 ${classic ? "@min-[48rem]:hidden @min-[72rem]:block" : ""}`}
         >
-          Save
-        </SButton>
+          <SDivider />
+        </div>
+
+        <div className="mb-2">
+          <SParagraph fontWeight="medium">Show Founder</SParagraph>
+        </div>
+        <Pending loading={loading} spinner="select">
+          <Select
+            label="Show Founder"
+            labelHidden
+            disabled={noData}
+            placeholder={emptyText}
+            options={[
+              { label: "Show", value: "show" },
+              { label: "Hide", value: "hide" },
+            ]}
+            value={noData ? "" : state.eligibleForFounder ? "show" : "hide"}
+            onValueChange={handleFounderChange}
+          />
+        </Pending>
+
+        {/* Without this, an admin who sets Hide while the global flag is ON sees the merchant still
+          getting the Founder plan and assumes this control is broken. The value above is the STORED
+          per-store flag; effective eligibility is `global OR per-store`. */}
+        <div className="mt-1">
+          {!noData && state.globalShowFounder ? (
+            <SParagraph tone="caution">
+              No effect now: Settings shows Founder to every store.
+            </SParagraph>
+          ) : (
+            <SParagraph color="subdued">
+              Lets this merchant see the Founder plan.
+            </SParagraph>
+          )}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="min-w-0" role="status">
+            {error ? (
+              <SParagraph tone="critical">{error}</SParagraph>
+            ) : (
+              saved && <SParagraph tone="success">Saved.</SParagraph>
+            )}
+          </div>
+          <Pending loading={loading}>
+            <SButton
+              variant="primary"
+              loading={saving}
+              disabled={noData}
+              onClick={handleSave}
+            >
+              Save
+            </SButton>
+          </Pending>
+        </div>
       </div>
     </div>
   );

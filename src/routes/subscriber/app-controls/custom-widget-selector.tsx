@@ -1,123 +1,125 @@
-import {
-  Collapsible,
-  SButton,
-  SStack,
-  SText,
-  Select,
-  TextField,
-} from "../../../components/ui";
-import SwitchWithLoading from "../../../components/common/switch-with-loading";
 import { useEffect, useState } from "react";
-import { apiFetch } from "../../../lib/api-client";
+import { SButton, Select, TextField } from "../../../components/ui";
 import type { IPackagePackageProtection } from "../type";
+import { ControlRow } from "./control-row";
+import ControlSwitch from "./control-switch";
+import Pending from "./pending";
+import { useStoreAction } from "./use-store-action";
+
+type Position = "BEFORE" | "AFTER";
+
+const LABEL = "Custom placement";
 
 const CustomWidgetSelector = ({
   packageProtection,
-  setReFetch = () => {},
+  loading,
+  onSaved,
 }: {
   packageProtection: IPackagePackageProtection;
-  setReFetch: any;
+  loading: boolean;
+  onSaved: () => void;
 }) => {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [cssSelector, setCssSelector] = useState(
-    packageProtection?.cssSelector || " ",
-  );
-  const [position, setPosition] = useState<"BEFORE" | "AFTER">(
-    packageProtection?.position || "BEFORE",
-  );
+  // Trimmed: this form used to save a lone space for "no selector".
+  const savedSelector = packageProtection.cssSelector?.trim() ?? "";
+  const savedPosition: Position = packageProtection.position ?? "BEFORE";
+  const savedOn = !packageProtection.defaultSetting;
 
-  const handleCustomWidgetSelector = (switchClick = false) => {
-    setLoading(true);
-    const formData = new FormData();
-    formData.append("action", "customSelector");
-    formData.append("storeId", packageProtection.storeId);
-    formData.append("cssSelector", cssSelector as any);
-    formData.append("widgetPosition", position);
-    if (switchClick) {
-      formData.append(
-        "customSelector",
-        !packageProtection?.defaultSetting || (false as any),
-      );
+  const [on, setOn] = useState(savedOn);
+  const [draft, setDraft] = useState(savedSelector);
+  const [position, setPosition] = useState<Position>(savedPosition);
+  const { busy, error, setError, send } = useStoreAction(
+    packageProtection.storeId,
+    onSaved,
+  );
+  const selector = draft.trim();
+
+  // Keyed on the saved values, not the whole object: every other switch refetches it, and that
+  // would throw away a selector being typed here.
+  useEffect(() => setOn(savedOn), [savedOn]);
+  useEffect(() => setDraft(savedSelector), [savedSelector]);
+  useEffect(() => setPosition(savedPosition), [savedPosition]);
+
+  const toggle = async () => {
+    if (!on && !selector) {
+      setError("Enter a CSS selector first.");
+      return;
     }
-
-    apiFetch("admin/api/subscriber", { method: "POST", body: formData })
-      .then((data) => {
-        if (data.success) {
-          setReFetch((prev: boolean) => !prev);
-        } else {
-          console.error(data.error);
-        }
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error updating store status:", err);
-        setLoading(false);
-      });
+    const ok = await send({
+      action: "customSelector",
+      // The backend stores this as `default_setting`, the opposite of this switch.
+      customSelector: String(on),
+      widgetPosition: position,
+      // Left out when empty, so turning this off never erases the saved selector.
+      ...(selector && { cssSelector: selector }),
+    });
+    if (ok) setOn(!on);
   };
 
-  useEffect(() => {
-    setCssSelector(packageProtection?.cssSelector || " ");
-    setPosition(packageProtection?.position || "BEFORE");
-  }, [packageProtection]);
   return (
-    <>
-      <div className="flex items-center justify-between gap-2 my-3">
-        <span className="cursor-pointer" onClick={() => setOpen((p) => !p)}>
-          <SText>Use custom widget selector</SText>
-        </span>
-        {packageProtection && (
-          <SwitchWithLoading
-            switchOn={!packageProtection?.defaultSetting}
-            handleSwitch={() => handleCustomWidgetSelector(true)}
-            isLoading={loading}
+    <ControlRow
+      label={LABEL}
+      classicLabel="Use custom widget selector"
+      description="Puts the cart widget next to an element you choose, not the default spot."
+      error={error}
+      loading={loading}
+      control={
+        <ControlSwitch
+          on={on}
+          onToggle={toggle}
+          busy={busy || loading}
+          label={LABEL}
+        />
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Pending loading={loading} spinner="text">
+          <TextField
+            label="CSS selector"
+            placeholder={loading ? "Loading…" : ".cart__ctas"}
+            autoComplete="off"
+            // The spinner takes the place of the character count.
+            maxLength={loading ? undefined : 70}
+            disabled={loading}
+            value={draft}
+            onValueChange={(value) => {
+              setDraft(value);
+              setError(null);
+            }}
           />
-        )}
+        </Pending>
+        <Pending loading={loading} spinner="select">
+          <Select
+            label="Position"
+            disabled={loading}
+            placeholder="Loading…"
+            value={loading ? "" : position}
+            onValueChange={(value) => setPosition(value as Position)}
+            options={[
+              { label: "Before element", value: "BEFORE" },
+              { label: "After element", value: "AFTER" },
+            ]}
+          />
+        </Pending>
       </div>
-
-      <div className="my-2">
-        <Collapsible
-          open={open}
-          id="basic-collapsible"
-          transition={{ duration: "500ms", timingFunction: "ease-in-out" }}
-          expandOnPrint
+      <div className="mt-2 flex justify-end">
+        <SButton
+          onClick={() =>
+            send({
+              action: "customSelector",
+              cssSelector: selector,
+              widgetPosition: position,
+            })
+          }
+          disabled={
+            !selector ||
+            (selector === savedSelector && position === savedPosition)
+          }
+          loading={busy}
         >
-          <SStack gap="base">
-            <TextField
-              label="Widget Placement Selector"
-              placeholder=".cart__ctas"
-              helpText={`Enter the CSS class to place shipping protection widget on your store (e.g., .cart__ctas).`}
-              autoComplete="off"
-              maxLength={70}
-              value={cssSelector || ""}
-              onValueChange={(value) => setCssSelector(value)}
-            />
-            <Select
-              label="Widget Position"
-              value={position}
-              onValueChange={(value) =>
-                setPosition(value as "BEFORE" | "AFTER")
-              }
-              options={[
-                { label: "Before element", value: "BEFORE" },
-                { label: "After element", value: "AFTER" },
-              ]}
-            />
-
-            <div className="flex justify-end">
-              <SButton
-                variant="primary"
-                onClick={() => handleCustomWidgetSelector(false)}
-                disabled={!cssSelector || false}
-                loading={loading}
-              >
-                Save
-              </SButton>
-            </div>
-          </SStack>
-        </Collapsible>
+          Save placement
+        </SButton>
       </div>
-    </>
+    </ControlRow>
   );
 };
 
