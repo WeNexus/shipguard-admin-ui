@@ -66,10 +66,14 @@ function CountCardText({
   );
 }
 
-/** Two tabs: the tracked parcels, and the installed stores where tracking is switched on. */
+/** Three tabs: the tracked parcels, every installed store, and the stores with tracking on. */
 export default function OrderTracking() {
   const [params] = useSearchParams();
-  return params.get("tab") === "stores" ? <StoresTab /> : <ParcelsTab />;
+  const tab = params.get("tab");
+  // Keys: without them React would carry the search and page from one store tab to the other.
+  if (tab === "stores") return <StoresTab key="stores" />;
+  if (tab === "tracking-on") return <StoresTab key="tracking-on" onlyOn />;
+  return <ParcelsTab />;
 }
 
 /**

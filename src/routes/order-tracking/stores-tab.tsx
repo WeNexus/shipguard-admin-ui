@@ -39,11 +39,13 @@ const TRACKING_OPTIONS = [
 /**
  * Every installed store, to decide who joins the tracking beta: look at the store's latest orders,
  * then switch tracking on. Merchants can't do it themselves while their page says "Coming soon".
+ *
+ * `onlyOn` is the "Tracking on" tab: just the stores already in, to switch them off again.
  */
-export default function StoresTab() {
+export default function StoresTab({ onlyOn = false }: { onlyOn?: boolean }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // `search`, once typing has stopped
-  const [tracking, setTracking] = useState("");
+  const [tracking, setTracking] = useState(onlyOn ? "on" : "");
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<InstalledStorePage | null>(null);
@@ -102,7 +104,7 @@ export default function StoresTab() {
   return (
     <>
       <Page fullWidth>
-        <TrackingTabs selected="stores" />
+        <TrackingTabs selected={onlyOn ? "tracking-on" : "stores"} />
         {error && (
           <SBanner tone="critical" heading="Couldn’t load the stores">
             {error}
@@ -122,18 +124,20 @@ export default function StoresTab() {
                 autoComplete="off"
               />
             </div>
-            <div className="w-56 max-w-full">
-              <Select
-                label="Tracking"
-                labelHidden
-                options={TRACKING_OPTIONS}
-                value={tracking}
-                onValueChange={(v) => {
-                  setTracking(v);
-                  setPage(1);
-                }}
-              />
-            </div>
+            {!onlyOn && (
+              <div className="w-56 max-w-full">
+                <Select
+                  label="Tracking"
+                  labelHidden
+                  options={TRACKING_OPTIONS}
+                  value={tracking}
+                  onValueChange={(v) => {
+                    setTracking(v);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            )}
           </div>
           {/* min-h while loading: s-table draws its spinner over the headers when it has no rows. */}
           <div className={loading ? "min-h-60" : undefined}>
@@ -165,7 +169,9 @@ export default function StoresTab() {
           {!loading && !error && rows.length === 0 && (
             <div className="flex justify-center py-10">
               <SParagraph color="subdued">
-                No stores match these filters.
+                {onlyOn && !query
+                  ? "Tracking isn’t on for any store yet."
+                  : "No stores match these filters."}
               </SParagraph>
             </div>
           )}

@@ -4,6 +4,7 @@ import { Tabs } from "../../components/ui";
 const TABS = [
   { id: "parcels", content: "Parcels" },
   { id: "stores", content: "Stores" },
+  { id: "tracking-on", content: "Tracking on" },
 ] as const;
 
 export default function TrackingTabs({
