@@ -14,6 +14,7 @@ import {
 } from "../../components/ui";
 import { ApiError, apiFetch } from "../../lib/api-client";
 import ResultView from "../gql/result-view";
+import { formatDate } from "./labels";
 import {
   storeName,
   type InstalledStore,
@@ -24,6 +25,18 @@ interface Props {
   store: InstalledStore;
   onClose: () => void;
   onSwitch: () => void;
+}
+
+function summaryText(summary: NonNullable<RecentOrders["summary"]>) {
+  const { skippedOrders, shippedOrders, trackedOrders, newestTrackedAt } =
+    summary;
+  const checked = skippedOrders + shippedOrders;
+  if (checked === 0) return "This store has no shipped orders to check.";
+  if (trackedOrders === 0)
+    return `No tracking number in the latest ${checked} shipped orders, so there is nothing to track for this store.`;
+  if (skippedOrders === 0)
+    return `${trackedOrders} of the latest ${shippedOrders} shipped orders have a tracking number.`;
+  return `No tracking number in the latest ${skippedOrders} shipped orders. Found ${trackedOrders} in the ${shippedOrders} before that, the newest from ${formatDate(newestTrackedAt, false)}.`;
 }
 
 /** A store's latest tracked shipments from Shopify: a count per carrier, then the response. */
@@ -83,11 +96,7 @@ export default function RecentOrdersDialog({
         )}
         {summary && (
           <>
-            <SParagraph>
-              {summary.shippedOrders === 0
-                ? "This store has no shipped orders to check."
-                : `${summary.trackedOrders} of the latest ${summary.shippedOrders} shipped orders have a tracking number.`}
-            </SParagraph>
+            <SParagraph>{summaryText(summary)}</SParagraph>
             {summary.carriers.length > 0 && (
               <STable>
                 <STableHeaderRow>
@@ -123,7 +132,7 @@ export default function RecentOrdersDialog({
           </>
         )}
         {/* With nothing tracked the line above says it all; a failed read still shows its error. */}
-        {data && summary?.trackedOrders !== 0 && (
+        {data && (!data.result.ok || summary?.trackedOrders !== 0) && (
           <div>
             <ResultView result={data.result} />
           </div>
