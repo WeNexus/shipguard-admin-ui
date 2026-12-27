@@ -11,6 +11,8 @@ export interface InstalledStore {
   hasSettings: boolean;
   trackingOn: boolean;
   trackingOnSince: string | null;
+  /** Every order we hold for the store, with or without protection. */
+  orders: number;
   parcels: number;
 }
 

@@ -143,6 +143,9 @@ export default function StoresTab() {
                 <STableHeader listSlot="labeled">Paid plan</STableHeader>
                 <STableHeader listSlot="inline">Tracking</STableHeader>
                 <STableHeader listSlot="labeled" format="numeric">
+                  Orders
+                </STableHeader>
+                <STableHeader listSlot="labeled" format="numeric">
                   Parcels
                 </STableHeader>
                 <STableHeader listSlot="labeled">Actions</STableHeader>
@@ -234,6 +237,7 @@ function StoreRow({
           </div>
         )}
       </STableCell>
+      <STableCell>{store.orders.toLocaleString("en-US")}</STableCell>
       <STableCell>{store.parcels}</STableCell>
       <STableCell>
         <div className="flex items-center gap-2">
