@@ -34,8 +34,8 @@ export interface RecentOrders {
   result: GqlRunResult;
   /** Null when Shopify returned no orders list. */
   summary: {
-    orders: number;
     shippedOrders: number;
+    trackedOrders: number;
     carriers: CarrierSummary[];
   } | null;
 }

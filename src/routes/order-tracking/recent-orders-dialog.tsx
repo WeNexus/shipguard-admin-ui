@@ -26,7 +26,7 @@ interface Props {
   onSwitch: () => void;
 }
 
-/** A store's latest orders from Shopify: a count per carrier, then the raw response. */
+/** A store's latest tracked shipments from Shopify: a count per carrier, then the response. */
 export default function RecentOrdersDialog({
   store,
   onClose,
@@ -56,7 +56,7 @@ export default function RecentOrdersDialog({
     <Modal
       open
       size="large-100"
-      title={`Latest orders: ${storeName(store)}`}
+      title={`Latest shipped orders: ${storeName(store)}`}
       onClose={onClose}
       primaryAction={{
         content: store.trackingOn ? "Turn off tracking" : "Turn on tracking",
@@ -84,7 +84,9 @@ export default function RecentOrdersDialog({
         {summary && (
           <>
             <SParagraph>
-              {`${summary.shippedOrders} of the latest ${summary.orders} orders have shipped.`}
+              {summary.shippedOrders === 0
+                ? "This store has no shipped orders to check."
+                : `${summary.trackedOrders} of the latest ${summary.shippedOrders} shipped orders have a tracking number.`}
             </SParagraph>
             {summary.carriers.length > 0 && (
               <STable>
@@ -104,7 +106,7 @@ export default function RecentOrdersDialog({
                   {summary.carriers.map((c) => (
                     <STableRow key={c.company ?? ""}>
                       <STableCell>
-                        {c.company ?? "No carrier or tracking number"}
+                        {c.company ?? "No carrier name"}
                       </STableCell>
                       <STableCell>{c.shipments}</STableCell>
                       <STableCell>{c.withScans}</STableCell>
@@ -120,7 +122,8 @@ export default function RecentOrdersDialog({
             )}
           </>
         )}
-        {data && (
+        {/* With nothing tracked the line above says it all; a failed read still shows its error. */}
+        {data && summary?.trackedOrders !== 0 && (
           <div>
             <ResultView result={data.result} />
           </div>
