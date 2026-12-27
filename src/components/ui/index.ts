@@ -29,6 +29,8 @@ export * from "./page";
 export * from "./collapsible";
 export * from "./skeleton";
 export * from "./toast";
+// Named on purpose: it replaces the plain STable that ./primitives also exports.
+export { STable } from "./table";
 export type {
   IconType,
   PolarisTag,
